@@ -9,6 +9,8 @@ I type fast and my prompts come out messy, so I made two buttons for that. **Fix
 | Runs on | your Claude plan | your ChatGPT plan, or your OpenAI API key |
 | Get it | [Claude Code](#prompt-bar-for-claude-code) | [Codex](#prompt-bar-for-codex) |
 
+Both in 41 seconds: [the video on TikTok](https://www.tiktok.com/@randomaimods/video/7723650601271250228)
+
 ## Prompt Bar for Codex
 
 ![A messy draft is typed in the panel and Fix Text turns it into a clean list. One click puts the list in the Codex message box. Master prompt in Advanced writes a full brief that keeps "don't change the colors". Undo, Redo and Model/Effort follow](images/codex-demo.gif)
