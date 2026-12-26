@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/1d91b689-c798-4dda-9c06-7006e88b607a
 
 What the two buttons write in the demo is real. I cut out the waiting.
 
-The demo shows the desktop app without the frame around the bar. A fresh install has the frame: the same buttons ([picture](#everything-else-on-the-bar)), but no Model/Effort panel. To get the bar from the demo, turn the `frame` option off ([Options](#options)). The same demo, cut to a beat, is [on TikTok](https://www.tiktok.com/@randomaimods/video/7723578324546768149).
+The demo shows the desktop app without the frame around the bar. A fresh install has the frame: the same buttons ([picture](#everything-else-on-the-bar)), but no Model/Effort panel. To get the bar from the demo, turn the `frame` option off ([Options](#options)).
 
 ## Install in Claude Code
 
