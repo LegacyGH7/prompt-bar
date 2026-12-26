@@ -5,22 +5,22 @@ A panel beside your chat in the ChatGPT desktop app. Write a rough draft in it, 
 | Button | What it does |
 |---|---|
 | **Fix Text** | Corrects typos, grammar and punctuation, and puts several requests in a numbered list. It keeps your own words. |
-| **Master prompt**, Standard | Rewrites a rough draft as a short, clear prompt and adds a few notes for you. |
-| **Master prompt**, Advanced | Writes a full brief. It is longer and takes more time. The button then says **Advanced prompt**. |
-| **Undo, Redo, Clear** | Go back, go forward, or start empty. Undo also brings back a draft you sent or cleared. |
-| **Model/Effort** | Choose the model and effort for each of the three. |
+| **Master prompt**, Standard | Turns a rough draft into a short, clear prompt and adds a few notes for you. |
+| **Master prompt**, Advanced | Writes a full brief. It's longer and takes more time. In this mode the button says **Advanced prompt**. |
+| **Undo, Redo, Clear** | Go back, go forward, or start over. Undo also brings back a draft you sent or cleared. |
+| **Model/Effort** | Pick a model and effort for Fix Text, Master prompt and Advanced. |
 
-Nothing is sent to your chat until you press a button for it.
+Nothing goes to your chat until you press a button for it.
 
-**Read a rewrite before you send it.** Fix Text tells you if it lost a "don't", a number, a link or a `$skill` name. Master prompt tells you about a missing link, `$skill` name and most numbers, but not about a missing "don't". The warning stands under the result.
+**Read a rewrite before you send it.** Fix Text tells you if it lost a "don't", a number, a link or a `$skill` name. Master prompt tells you if a link, a `$skill` name or a number is missing, but it doesn't catch every number. It won't tell you about a missing "don't". You'll see the warning under the result.
 
 Keys: in the draft, Ctrl+Enter runs Master prompt and Ctrl+Shift+Enter runs Fix Text. In the result, Ctrl+Enter puts it in the message box. On a Mac, use Cmd.
 
 ## What you need
 
-- An up-to-date ChatGPT desktop app with Codex, signed in. You do not need to install Node.js.
-- It has been tried on Windows. The Mac version is written but has not been tried on a Mac.
-- It shows nothing in the Codex command line or in editor extensions, because they have no side panel for plugins.
+- The ChatGPT desktop app with Codex, up to date and signed in. You don't need to install Node.js.
+- I use it on Windows. There's a Mac version too, but nobody has tried it yet. Tell me if it works.
+- It doesn't work in the Codex command line or in editor extensions. They have no side panel for plugins.
 
 ## Install
 
@@ -40,33 +40,33 @@ Then restart the app.
 
 ## Open it
 
-Open a chat, press **+** at the top of the side panel and choose **Prompt Bar**. The app does not open it by itself.
+Open a chat where you've already sent a message. Press **Show tabs** at the top right. If you see other tabs there, press **+**. On the **New tab** page, choose **Prompt Bar**. If it isn't there, look under **…**. The app won't open it for you.
 
-## What it cannot do in Codex
+## What it can't do in Codex
 
-Codex does not let a plugin read or replace the text in the message box. So you write your draft in the panel, and **Put in message box** adds the text after anything that is already there. Attach pictures and files in the message box, not in the panel.
+Codex doesn't let a plugin read or replace the text in the message box. So you write your draft in the panel, and **Put in message box** adds it after whatever is already there. Pictures and files go in the message box, not in the panel.
 
 ## Usage and cost
 
-Each press is one request on your own Codex account. It counts towards your Codex limits, which the panel shows. Advanced and a higher effort use more. If you are signed in with an API key, OpenAI bills each press to that key.
+Each press is one request on your own Codex account, so it uses some of your Codex limits. You can see them in the panel. Advanced and a higher effort use more. If you're signed in with an API key, you pay OpenAI for each press.
 
 ## Your data
 
-Read [PRIVACY.md](PRIVACY.md). In short: your draft goes to OpenAI through your own Codex sign-in. Master prompt also sends up to six recent messages of the chat, unless you untick that in the panel. Nothing goes to me or anyone else.
+Your draft goes to OpenAI through your own Codex sign-in. Master prompt also sends up to six recent messages of the chat, unless you untick that in the panel. Nothing goes to me or anyone else. The details are in [PRIVACY.md](PRIVACY.md).
 
 ## Update
 
-The app looks for new versions when it starts. If it finds one, restart the app again to use it. By hand: `codex plugin marketplace upgrade prompt-bar-share`, then restart.
+The app looks for a new version when it starts. If it finds one, restart the app once more to use it. To do it by hand, run `codex plugin marketplace upgrade prompt-bar-share` and restart.
 
-## If the panel does not appear
+## If the panel doesn't show up
 
 1. Update the ChatGPT app and restart it.
-2. Check under **Plugins** that Prompt Bar is installed and switched on.
-3. Open a chat first, then look under **+** in the side panel.
-4. If the app says the server did not start (that is the small program behind the panel, on your own computer), [open an issue](https://github.com/LegacyGH7/prompt-bar/issues) with that message and your app version.
+2. Look under **Plugins** and check that Prompt Bar is installed and switched on.
+3. Send a message in the chat first. Then press **Show tabs**. If you see other tabs there, press **+**. Look for Prompt Bar on the **New tab** page, also under **…**.
+4. Does the app say the server did not start? That's the small program behind the panel, on your own computer. [Open an issue](https://github.com/LegacyGH7/prompt-bar/issues) with that message and your app version.
 
 ## Remove it
 
-Uninstall Prompt Bar under **Plugins**, or run `codex plugin remove prompt-bar-panel@prompt-bar-share`. To remove the marketplace too, run `codex plugin marketplace remove prompt-bar-share`. Then delete `prompt-bar.json` and the folder `prompt-bar-drafts` in your Codex folder (`.codex` in your user folder).
+Uninstall Prompt Bar under **Plugins**, or run `codex plugin remove prompt-bar-panel@prompt-bar-share`. To remove the marketplace too, run `codex plugin marketplace remove prompt-bar-share`. Your settings and drafts stay on your computer. To remove them too, delete `prompt-bar.json` and the folder `prompt-bar-drafts` in your Codex folder (`.codex` in your user folder).
 
 MIT licence. Made by LegacyGH7. Not affiliated with OpenAI.

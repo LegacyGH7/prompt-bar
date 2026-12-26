@@ -28,26 +28,26 @@ Advanced can have its own model now, and Master prompt is better at sticking to 
 
 **Fixed: Master prompt**
 - **Catches more rewrites that say the opposite of what you asked.** If you wrote "no javascript" and the rewrite says "use a little JavaScript", your "no javascript" now gets added back at the end. The same goes for "keep it under 150 words" that became "at least 150", and "keep the coupon field" that became "remove the coupon field".
-- **Only the missing part comes back.** On a draft typed as one long line, a forgotten limit used to bring the whole draft back with it. Now it is just that limit, with its place, its condition or its exception beside it: "On mobile, no big images", "No dairy, but butter is ok". Where a limit runs on without a comma or an "and" before it, the whole line can still come back.
+- **Only the missing part comes back.** On a draft typed as one long line, a forgotten limit used to bring the whole draft back with it. Now you only get that limit, with the words that belong to it: "On mobile, no big images", "No dairy, but butter is ok". If there's no comma or "and" before the limit, the whole line can still come back.
 - **Advanced stretches your limits less often.** "Don't mention the price" should now stay about the price, instead of growing into a list of other things to avoid.
 
 **New**
-- **Advanced can have its own model and reasoning level.** Model/Effort (desktop app, frame off) has a third row for it, and everywhere there are two new options, `advancedModel` and `advancedEffort`. Until you pick something there, Advanced uses what Master prompt uses, as before. The panel is a row taller for it, so it needs a little more free space above the message box.
+- **Advanced can have its own model and reasoning level.** Model/Effort (desktop app, frame off) has a third row for it. There are also two new options that work everywhere, `advancedModel` and `advancedEffort`. Until you pick something there, Advanced uses what Master prompt uses, as before. The panel is one row taller now, so it needs a little more free space above the message box.
 
 **Better**
 - **Fable can follow its newest version too.** `fable` is now a choice for both buttons, beside `opus`, `sonnet` and `haiku`. The defaults have not changed.
-- **Important warnings stay in the chat.** When a link or number is missing from the rewrite, or Fix Text took a "no" for a typing slip, the message no longer disappears after ten seconds.
+- **Important warnings stay in the chat.** If a link or number is missing from the rewrite, or Fix Text thought a "no" was a typo, the message no longer disappears after ten seconds.
 - **More time for the first choice** between Standard and Advanced: thirty seconds instead of ten.
-- **Clearer messages.** A model your plan doesn't include now comes with how to change it, and a rewrite that was not used says what you can do with it. Standard's notes now say they're only for you.
+- **Clearer messages.** If your plan doesn't include a model, the message now says how to change it. If a rewrite wasn't used, it says what you can do with it. Standard's notes now say they're only for you.
 - **New pictures, a new demo and a clearer README**, with the way back from an older version.
 
 **Good to know**
-- It can still miss a limit, above all one that was reworded into its opposite, and now and then it adds one that the prompt already says in other words. Read the prompt before you send it.
+- It can still miss a limit, mostly when the rewrite says the opposite in other words. Now and then it adds one the prompt already has. Read the prompt before you send it.
 - Your settings and models stay as they are. Like 0.9.6, this version needs Claude Code 2.1.333 or newer.
 
 ## 0.9.6
 
-Master prompt now has an Advanced mode, a running button can be stopped, and the bar without a frame stays without a frame.
+Master prompt now has an Advanced mode, you can stop a button while it works, and if you turned the frame off, it stays off.
 
 **New**
 - **Standard or Advanced.** Standard writes a short, clear prompt. Advanced writes a full expert brief.
@@ -62,15 +62,15 @@ Master prompt now has an Advanced mode, a running button can be stopped, and the
 **Fixed: the bar**
 - Frame off: when a busy computer drops the bar, it comes back by itself within half a minute. The framed bar never takes its place.
 - Terminal: the bar is one row at any width, so a long draft no longer hides its buttons in full-screen view.
-- The buttons stay put when a rewrite starts, runs or ends, and it no longer pushes a ring off a narrow bar.
+- The buttons stay put when a rewrite starts, runs or ends. A running rewrite no longer pushes a ring off a narrow bar.
 - The cache timer stays in view when an update is out, except in a narrow terminal.
-- Model/Effort shuts when you click beside it, send, or move the pointer away for two seconds.
-- Model/Effort: on the way up to a model for Fix Text, the list for Master prompt no longer gets in the way.
+- Model/Effort closes when you click next to it, send, or move the pointer away for two seconds.
+- Model/Effort: when you move up to pick a model for Fix Text, the list for Master prompt no longer gets in the way.
 - A model you change in the options now counts, also if you once picked another in Model/Effort.
 - All three rings change color at the same points: yellow past 50%, red from 80%.
 
 **Fixed: Fix Text**
-- It keeps out more bad answers: comments, translations, and texts that drop one of your requests.
+- It blocks more bad answers: comments, translations, and texts that drop one of your requests.
 - It refuses far fewer good corrections, also for lists typed as "1 do this 2 do that".
 - "If the tests pass, merge it and delete the branch" now normally stays on one line, so the second part keeps its condition.
 - When it leaves your draft alone, it says why in one short line.
@@ -80,10 +80,10 @@ Master prompt now has an Advanced mode, a running button can be stopped, and the
 - It notices many more forgotten limits ("at most ten", "nowhere else", "ask me first") and puts them back, tested in English, German, Spanish, French and Arabic.
 - A rewrite that lets Claude skip your "ask me first" is not used.
 - Good answers are no longer thrown away as incomplete.
-- A model that your organization has blocked is named, instead of "check your connection".
+- If your organization has blocked a model, the message now says which one, instead of "check your connection".
 
 **Fixed: Undo, keys and updates**
-- Undo works after very long rewrites, and again once you take your own edit back.
+- Undo works after very long rewrites. If you edited the new text, Undo works again once you take that edit back.
 - A double click on Undo, Stop or Side chat counts once.
 - Terminal: after one key of the bar, the keyboard goes back to the message box.
 - Terminal: no more "did not answer within 10000ms" after a slow rewrite.
