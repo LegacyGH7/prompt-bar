@@ -1,0 +1,42 @@
+name: Release for Codex
+
+# One release for each version of the Codex panel. Never marked as the latest one: the Update button
+# in Claude Code follows the latest release and must keep finding its own.
+on:
+  push:
+    branches: [main]
+    paths: [prompt-bar-codex/.codex-plugin/plugin.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-codex
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          file() { gh api "repos/$GH_REPO/contents/prompt-bar-codex/$1?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json'; }
+          version=$(file .codex-plugin/plugin.json | jq -r .version)
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version '$version' is not x.y.z"
+            exit 1
+          fi
+          if gh release view "codex-v$version" > /dev/null 2>&1; then
+            echo "codex-v$version is already released"
+            exit 0
+          fi
+          # What is new: this version's part of the changelog.
+          file CHANGELOG.md | awk -v v="## $version" '$0 == v { on = 1; next } /^## / { on = 0 } on' > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no part for $version"
+            exit 1
+          fi
+          gh release create "codex-v$version" --target "$GITHUB_SHA" --title "Prompt Bar for Codex $version" --notes-file notes.md --latest=false

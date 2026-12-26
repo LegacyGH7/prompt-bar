@@ -1,0 +1,13 @@
+#!/bin/sh
+# Node comes with the ChatGPT app: nobody has to install it.
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PATH="${PATH:-/usr/bin:/bin}:/opt/homebrew/bin:/usr/local/bin"; export PATH
+cli=${CODEX_APP_RUNTIME_CLI_PATH:-${CODEX_CLI_PATH:-}}
+beside=; case "$cli" in */*) beside=${cli%/*} ;; esac
+for one in "${CODEX_MCP_NODE_PATH:-}" "${CODEX_BROWSER_USE_NODE_PATH:-}" "${CODEX_ELECTRON_RESOURCES_PATH:-}/cua_node/bin/node" "$beside/cua_node/bin/node" "${XDG_CACHE_HOME:-${HOME:-}/.cache}/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node"; do
+  if [ -n "$one" ] && [ -x "$one" ]; then exec "$one" "$here/server.mjs"; fi
+done
+if command -v node >/dev/null 2>&1; then exec node "$here/server.mjs"; fi
+echo "Prompt Bar found no Node runtime. Update the ChatGPT app." >&2
+exit 127

@@ -1,5 +1,7 @@
 # Changelog
 
+This list is for the bar in Claude Code. The panel for Codex has its own versions: [prompt-bar-codex/CHANGELOG.md](prompt-bar-codex/CHANGELOG.md).
+
 ## 0.9.8
 
 Small fixes. Nothing looks different.
@@ -125,4 +127,4 @@ Your settings stay as they are.
 
 ## 0.9.1 and before
 
-See the [releases](https://github.com/LegacyGH7/claude-prompt-bar/releases).
+See the [releases](https://github.com/LegacyGH7/prompt-bar/releases).

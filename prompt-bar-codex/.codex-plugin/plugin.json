@@ -1,0 +1,23 @@
+{
+  "name": "prompt-bar-panel",
+  "version": "1.0.0",
+  "description": "A panel beside the chat that fixes typos or rewrites a rough draft before you send it.",
+  "author": { "name": "LegacyGH7" },
+  "homepage": "https://github.com/LegacyGH7/prompt-bar",
+  "repository": "https://github.com/LegacyGH7/prompt-bar",
+  "license": "MIT",
+  "keywords": ["prompt", "typos", "rewrite", "draft"],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Prompt Bar",
+    "shortDescription": "Fix or rewrite a draft before you send it",
+    "longDescription": "Write a rough draft in the panel, press Fix Text or Master prompt, read the result, then put it in the message box. It uses your own Codex sign-in. Master prompt can also read the last messages of the chat, and you can switch that off.",
+    "developerName": "LegacyGH7",
+    "category": "Productivity",
+    "capabilities": ["Interactive"],
+    "websiteURL": "https://github.com/LegacyGH7/prompt-bar",
+    "brandColor": "#1f7a48",
+    "composerIcon": "./server/icon.svg",
+    "logo": "./server/icon.svg"
+  }
+}

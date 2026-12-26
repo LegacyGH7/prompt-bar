@@ -1,0 +1,7 @@
+{
+  "name": "prompt-bar-share",
+  "interface": { "displayName": "Prompt Bar" },
+  "plugins": [
+    { "name": "prompt-bar-panel", "source": { "source": "local", "path": "./prompt-bar-codex" }, "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" }, "category": "Productivity" }
+  ]
+}

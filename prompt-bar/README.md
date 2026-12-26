@@ -95,7 +95,7 @@ The keys also work where the row has no room for their button. After one key you
 ## Install and update
 
 ```
-claude plugin install prompt-bar --marketplace LegacyGH7/claude-prompt-bar
+claude plugin install prompt-bar --marketplace LegacyGH7/prompt-bar
 ```
 
 Restart Claude Code afterwards. Needs Claude Code 2.1.333 or newer; built and tested on 2.1.355.
@@ -107,4 +107,4 @@ claude plugin marketplace update prompt-bar-share
 claude plugin update prompt-bar@prompt-bar-share
 ```
 
-Questions and problems: https://github.com/LegacyGH7/claude-prompt-bar/issues
+Questions and problems: https://github.com/LegacyGH7/prompt-bar/issues

@@ -1,30 +1,62 @@
-# Prompt Bar for Claude Code
+# Prompt Bar for Claude Code and Codex
+
+I type fast and my prompts come out messy, so I made two buttons for that. **Fix Text** cleans up what you typed. **Master prompt** turns it into a much better prompt. You read the result and send it yourself.
+
+| | Claude Code | Codex |
+|---|---|---|
+| What it is | a bar above the prompt box | a panel beside your chat |
+| Where | terminal, desktop app, VS Code | the ChatGPT desktop app |
+| Runs on | your Claude plan | your ChatGPT plan, or your OpenAI API key |
+| Get it | [Claude Code](#prompt-bar-for-claude-code) | [Codex](#prompt-bar-for-codex) |
+
+## Prompt Bar for Codex
+
+![A messy draft is typed in the panel and Fix Text turns it into a clean list. One click puts the list in the Codex message box. Master prompt in Advanced writes a full brief that keeps "don't change the colors". Undo, Redo and Model/Effort follow](images/codex-demo.gif)
+
+The demo with sound (42 seconds):
+
+https://github.com/user-attachments/assets/dd71eb09-7c22-43b9-87ea-5603b2e463ab
+
+What GPT writes in the demo is real. I cut out the waiting. The list for choosing the effort is redrawn, because the recording can't show it.
+
+1. In the ChatGPT desktop app, open **Plugins** and choose **Add plugin marketplace**.
+2. Enter `LegacyGH7/prompt-bar` and add it.
+3. Install **Prompt Bar** from that marketplace and restart the app.
+4. Open a chat, press **+** at the top of the side panel and choose **Prompt Bar**.
+
+In Codex, a plugin can't read or replace what is in the message box. So you write in the panel, and **Put in message box** adds the text there for you. I use it on Windows. The Mac version is written, but nobody has tried it yet.
+
+Everything else about it, with the command line install, the keys and what is sent where: [Prompt Bar for Codex](prompt-bar-codex/README.md).
+
+## Prompt Bar for Claude Code
+
+Everything from here on is about the bar in Claude Code.
 
 ![A messy prompt is typed and Fix Text turns it into a clean list. Undo brings the words back. The arrow on Master prompt offers Standard and Advanced; Advanced writes a full brief that keeps "don't change the colors". Model/Effort opens a panel with a model and a reasoning level for Fix Text, Master prompt and Advanced](images/demo.gif)
 
-I type fast and my prompts come out messy, so I made a bar that sits above the prompt box in Claude Code. One button cleans up what you typed, another turns it into a much better prompt. The bar also shows how much of your usage is gone.
+The bar sits above the prompt box. One button cleans up what you typed, another turns it into a much better prompt. The bar also shows how much of your usage is gone.
 
 The buttons only change the text in the box. You read it and press Enter yourself. Fix Text and Master prompt run on your own Claude plan, so they use some of your limits ([more on that](#privacy-and-usage)).
 
-The demo with sound (39 seconds, or [download it](images/demo.mp4?raw=true)):
+The demo with sound (39 seconds):
 
-https://github.com/user-attachments/assets/8c5739d4-1920-4a9d-b799-0a2094f8f20d
+https://github.com/user-attachments/assets/1d91b689-c798-4dda-9c06-7006e88b607a
 
 What the two buttons write in the demo is real. I cut out the waiting.
 
 The demo shows the desktop app without the frame around the bar. A fresh install has the frame: the same buttons ([picture](#everything-else-on-the-bar)), but no Model/Effort panel. To get the bar from the demo, turn the `frame` option off ([Options](#options)). The same demo, cut to a beat, is [on TikTok](https://www.tiktok.com/@randomaimods/video/7723578324546768149).
 
-## Install
+## Install in Claude Code
 
 Run this in a terminal:
 
 ```
-claude plugin install prompt-bar --marketplace LegacyGH7/claude-prompt-bar
+claude plugin install prompt-bar --marketplace LegacyGH7/prompt-bar
 ```
 
 Restart Claude Code and it's there: in the terminal, the desktop app's Code tab and VS Code. If the install mentions an option that isn't set, ignore it. The bar works without it.
 
-No terminal? In the desktop app, click **+** next to the prompt box, then **Plugins**, **Add marketplace**, and enter `LegacyGH7/claude-prompt-bar`. Then click **Add plugin**.
+No terminal? In the desktop app, click **+** next to the prompt box, then **Plugins**, **Add marketplace**, and enter `LegacyGH7/prompt-bar`. Then click **Add plugin**.
 
 You need Claude Code 2.1.333 or newer. I built and tested this on 2.1.355, on Windows. It should work on Mac and Linux too, but I haven't tried it there. If nothing appears, update Claude Code first.
 
@@ -114,7 +146,8 @@ You never have to set any of these.
 - **In the terminal:** start Claude Code and type `/plugin configure prompt-bar@prompt-bar-share`. The desktop app on the same computer uses the same options; start a new chat there to see the change.
 - **In VS Code:** type `/plugins` and click the gear beside prompt-bar.
 - **In the desktop app, without a terminal:** ask Claude in a local chat: "In ~/.claude/settings.json, under pluginConfigs, prompt-bar@prompt-bar-share, options, set frame to false. Change nothing else." Any option in the table works the same way. Then start a new chat.
-- **With one command, while installing or later:** `claude plugin install prompt-bar --marketplace LegacyGH7/claude-prompt-bar --config frame=false`, one `--config` for each option. Then start a new chat.
+- **With one command, while installing:** `claude plugin install prompt-bar --marketplace LegacyGH7/prompt-bar --config frame=false`, one `--config` for each option.
+- **With one command, later:** `claude plugin install prompt-bar@prompt-bar-share --config frame=false`. Then start a new chat.
 
 With the frame off you can also use the **Model/Effort** button. If you set a model both there and in the options, the one you changed last counts. The button only counts for the bar without a frame: the terminal, VS Code, the phone and the framed bar always use the options above. A choice made in a chat that was open before you changed the option does not carry over to new chats.
 
@@ -141,7 +174,7 @@ Install it from its tag, here 0.9.6:
 ```
 claude plugin uninstall prompt-bar@prompt-bar-share
 claude plugin marketplace remove prompt-bar-share
-git clone --branch v0.9.6 https://github.com/LegacyGH7/claude-prompt-bar prompt-bar-0.9.6
+git clone --branch v0.9.6 https://github.com/LegacyGH7/prompt-bar prompt-bar-0.9.6
 claude plugin marketplace add ./prompt-bar-0.9.6
 claude plugin install prompt-bar@prompt-bar-share
 ```
@@ -153,7 +186,7 @@ The older version will show **↑ Update**, but that button can't work from this
 ```
 claude plugin uninstall prompt-bar@prompt-bar-share
 claude plugin marketplace remove prompt-bar-share
-claude plugin install prompt-bar --marketplace LegacyGH7/claude-prompt-bar
+claude plugin install prompt-bar --marketplace LegacyGH7/prompt-bar
 ```
 
 </details>
@@ -185,12 +218,13 @@ Once a day the bar asks GitHub whether there is a new version. If GitHub does no
 
 ## If something goes wrong
 
-- **No bar?** Restart Claude Code, or update it if it is older than 2.1.333. If the bar went missing after Claude Code updated itself, update the bar by hand with the two commands under [Update](#update). Still nothing? [Open an issue](https://github.com/LegacyGH7/claude-prompt-bar/issues) with your Claude Code version. If you see only a small ▸, the bar is folded: click it.
+- **"Source doesn't match" when you install?** You already have the bar, from before this page was renamed. You don't need to install it again: use the two commands under [Update](#update).
+- **No bar?** Restart Claude Code, or update it if it is older than 2.1.333. If the bar went missing after Claude Code updated itself, update the bar by hand with the two commands under [Update](#update). Still nothing? [Open an issue](https://github.com/LegacyGH7/prompt-bar/issues) with your Claude Code version. If you see only a small ▸, the bar is folded: click it.
 - **"Your draft was left as it is"?** The message says why. Most often the new text would have changed something of yours, so it was not used: read it in the chat, or press again for another try. In the terminal, `↷` puts Fix Text's version in the box if you want it after all.
 - **A number in the message?** 429 means you reached a usage limit: wait for it to reset. 403 or 404 means the chosen model isn't available to you: pick another one ([Options](#options)), then start a new chat. 401 means you need to sign in to Claude again.
 - **Too slow?** Set `effort` (or `advancedEffort`) to `low`, or pick a quicker model such as Sonnet.
 
-Found a bug or want something added? [Open an issue](https://github.com/LegacyGH7/claude-prompt-bar/issues). Say where you use the bar and what it said. Leave private text out of it.
+Found a bug or want something added? [Open an issue](https://github.com/LegacyGH7/prompt-bar/issues). Say where you use the bar and what it said. Leave private text out of it.
 
 ## Remove it
 
@@ -200,4 +234,4 @@ claude plugin uninstall prompt-bar@prompt-bar-share
 
 New versions and other mods: [@randomaimods on TikTok](https://www.tiktok.com/@randomaimods).
 
-MIT licence. Not made by Anthropic.
+MIT licence. Not made by Anthropic or OpenAI.
