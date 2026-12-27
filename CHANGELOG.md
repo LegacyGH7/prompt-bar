@@ -2,6 +2,15 @@
 
 This list is for the bar in Claude Code. The panel for Codex has its own versions: [prompt-bar-codex/CHANGELOG.md](prompt-bar-codex/CHANGELOG.md).
 
+## 0.9.11
+
+**Fixed: Master prompt**
+- Numbers with a comma stay whole in your rules. If a rewrite forgot "spend at most 10,000 credits", it could be added back as "spend at most 10".
+- Points in a list under "Do not:" are added back in full if the rewrite forgets them. Until now only the words "Do not:" came back.
+
+**Fixed: Fix Text**
+- A draft with the word "constructor" could end in an error.
+
 ## 0.9.10
 
 **Changed: the bar in the desktop app**

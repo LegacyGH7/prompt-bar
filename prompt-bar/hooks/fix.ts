@@ -614,7 +614,7 @@ function expanded(draft: string, text: string): Set<string> {
   for (const [short, word] of SHORT) if (draft.search(short) >= 0) for (const one of said) if (word.test(one)) out.add(one)
   for (const short of new Set(words(draft, 1))) {
     if (said.has(short)) continue
-    for (const word of STANDS[short]?.split(' ') ?? []) out.add(word)
+    for (const word of Object.hasOwn(STANDS, short) ? STANDS[short]!.split(' ') : []) out.add(word)
     for (const word of said) if (shortens(short, word)) out.add(word)
     // The first letters of words in a row spell it.
     if (short.length >= 2 && short.length <= 6 && !PAIR.has(short)) for (let at = initials.indexOf(short); at >= 0; at = initials.indexOf(short, at + 1)) {

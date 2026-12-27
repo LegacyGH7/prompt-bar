@@ -53,3 +53,17 @@ test('one "two" stands for one 2, an amount is named as typed, and "because" and
   expect(lost('1.5k for food and 1.5k for rent', '1,500 for food, and rent.', true)).toBe('1.5k')
   for (const [draft, text, limit] of [["hazlo corto, porque no puede pasar de 100 palabras", "Hazlo corto.", "100 palabras"], ["arregla el error, porque es produccion no borres nada", "Arregla el error.", "no borres nada"], ["faz curto, pq não pode passar de 100 palavras", "Faz curto.", "100 palavras"], ["remind everyone who passed but not the interns", "Remind everyone who passed.", "but not the interns"], ["redeploy whatever failed but not on production", "Redeploy whatever failed.", "but not on production"]] as [string, string, string][]) expect(clean(text, draft, 'master')).toContain(limit)
 })
+test('a limit with a comma in its number comes back whole', () => {
+  for (const [rule, said] of [['Spend at most 10,000 Tripo credits.', 'Spend at most 10,000 Tripo credits.'], ['Never go over 1,500 words.', 'Never go over 1,500 words.'], ['max 1,000,000 rows, no new libs', 'Max 1,000,000 rows.\nNo new libs.']] as const) expect(clean('Check the whole project.', `Review the project. ${rule}`, 'master')).toBe(`Check the whole project.\n\n${said}`)
+})
+test('a forgotten point under "Do not:" comes back with its "do not"', () => {
+  for (const [draft, text, said] of [
+    ['Fix the page.\n\nDo not:\n- push\n- rename files\n- add emojis', 'Fix the whole page. Do not push.', 'Do not rename files.\nDo not add emojis.'],
+    ['Fix the page.\n## Do not touch\n- config.json\n- the footer', 'Fix the whole page.', 'Do not touch config.json.\nDo not touch the footer.'],
+    ['Fix the page.\n\nAsk me before:\n- deleting files', 'Fix the whole page.', 'Ask me before deleting files.'],
+  ] as const) expect(clean(text, draft, 'master')).toBe(`${text}\n\n${said}`)
+  expect(clean('Fix the page. Do not push or rename files.', 'Fix the page.\n\nDo not:\n- push\n- rename files', 'master')).toBe('Fix the page. Do not push or rename files.')
+})
+test('the word "constructor" is a word like any other', () => {
+  expect(() => changed('the constructor is broken', 'the class is broken')).not.toThrow()
+})
