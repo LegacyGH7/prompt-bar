@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2
+
+**Fixed: Master prompt**
+- If a rewrite goes against a rule in your draft, it now waits and shows you the rule. For example, you wrote "do not merge" and the rewrite says to merge. This also covers spending limits, files you said not to touch, and steps where you want to be asked first.
+- Numbers with a comma stay whole. "Spend at most 10,000 credits" could come back as "Spend at most 10".
+- Points in a list under "Do not:" are added back in full if the rewrite forgets them. Until now only the words "Do not:" came back.
+
+**Fixed: Fix Text**
+- A draft with the word "constructor" could end in an error.
+
+It can still miss something, so read the rewrite before you send it.
+
 ## 1.0.1
 
 **Fixed: Master prompt**

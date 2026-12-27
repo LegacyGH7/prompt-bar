@@ -1,7 +1,8 @@
 // One press: ask, check the answer, and say in plain words what came of it. The checks are the bar's own.
 import { FIX_SYSTEM, askFix, changed, isCommand, lost, slips, uncoded, uncountedDraft } from './rules/fix.mjs'
 import { ADVANCED } from './rules/advanced.mjs'
-import { SYSTEM, ask, clean, isCut, parts, same } from './rules/master.mjs'
+import { SYSTEM, ask, candidate, clean, isCut, parts, same } from './rules/master.mjs'
+import { broken, mended, withOthers } from './constraints.mjs'
 
 export const NAMES = { fix: 'Fix Text', master: 'Master prompt', advanced: 'Advanced prompt' }
 const WRONG = {
@@ -65,10 +66,14 @@ export async function work({ job, draft, isForced = false, recent = async () => 
     if (/[?؟？]$/.test(reason)) return { how: 'none', isAgain: true, say: `${name} left your draft as it is: ${reason} Add the answer to your draft, or press it again to rewrite it anyway.` }
     return { how: 'none', isAgain: true, say: `${name} left your draft as it is${reason && ': ' + reason}. Press it again to rewrite it anyway.` }
   }
-  const text = clean(prompt, draft, 'master')
+  const bare = candidate(prompt, draft), rule = bare === '' ? undefined : broken(draft, bare)
+  // A rule that was only forgotten is put back. Beside its opposite it would say both things at once, so then only the others are.
+  const text = rule === undefined ? bare && mended(draft, prompt, bare) : withOthers(draft, bare, rule)
   if (text === '') return { how: 'none', aside: prompt.trim() || reply.trim(), say: 'It came back in a form that cannot be used. Your draft is unchanged. Press it again.', isAgain: true }
   if (same(text, draft)) return isForced ? nothing : { how: 'none', say: 'It came back the same as your draft. Press it again to rewrite it anyway.', isAgain: true }
   const absent = lostSkill(draft, text) ?? lost(uncountedDraft(uncoded(draft, text), text), text, true)
   // The Advanced brief stands by itself: it is asked for no notes, and shows none.
-  return { how: 'done', text, ...(job === 'master' && { notes: renumbered(notes) }), say: 'Your prompt is ready. Read it first.', ...(absent !== undefined && { check: `Your draft has ${quoted(absent)}, but this prompt leaves it out or has it fewer times. Add it if you need it.` }) }
+  const result = { text, ...(job === 'master' && { notes: renumbered(notes) }) }
+  if (rule !== undefined) return { ...result, how: 'doubt', say: 'Compare it with your draft first.', check: `It may go against a rule in your draft: ${quoted(rule)}. Check that before you use it.${absent === undefined || [rule, rule.replace(/(?<=\d),(?=\d{3})/g, '')].some(one => one.includes(absent)) ? '' : ` It also leaves out ${quoted(absent)}.`}` }
+  return { ...result, how: 'done', say: 'Your prompt is ready. Read it first.', ...(absent !== undefined && { check: `Your draft has ${quoted(absent)}, but this prompt leaves it out or has it fewer times. Add it if you need it.` }) }
 }

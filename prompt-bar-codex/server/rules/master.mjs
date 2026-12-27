@@ -402,7 +402,7 @@ const lines = (text        ) => split(text, /(?<=[.!?؟])\s+|(?<=[。！？])|\n
 const ENGLISH_NO = /(?<!\p{L})(?:not|never|without|cannot|neither|nor|no|avoid|\p{L}+n'?t)(?!\p{L})/giu
 const ENGLISH = /\b(?:the|is|are|it|to|and|of|this|that|there|you|we|have|has|with|for|my|not|never|without|only|just|please|but|why|what|how|when|if|out|should|would|could|your|from|by|else|they|were|make|find|write|give|use|keep|add|\w+n't|dont)\b/i
 const SPANISH = /(?<!\p{L})(?:el|la|los|las|del|una?|que|por|para|con)(?!\p{L})/iu
-const PIECES = /[,،]\s*|\bbut\b(?! not\b)|(?=\bbut not\b)|\band (?=(?:do not|don'?t|never|ask me|leave|keep|only|no|not|nothing|nowhere|nobody|avoid|ignore|skip|omit|exclude|stop (?:before|at|after)|hands off|wait for|check with|without)\b)|(?<!\p{L})(?:pero|aber|mais|mas|maar|sondern|بس|لكن|ولكن)\s+(?=(?:\p{L}+\s+){0,4}(?:no|nicht|nichts|kein\p{L}*|ne|não|non|niets?|geen|nur|solo|sin|ohne|sans|لا|ما|بدون|بلاش|مو|مش)(?!\p{L}))|(?<!\p{L})(?:y|und|et|en)\s+(?=(?:no|nicht|nichts|kein\p{L}*|ne|niet|geen|nur|solo|sin|ohne|sans|nunca|nie|frag\p{L}*|preg[uú]nt\p{L}*|demande)(?!\p{L}))|(?<=\s)(?=و(?:لا(?!\p{L})|بدون|ما ت|اس[أا]ل|انتظر))|(?<=\S)(?<!\b(?:is|are|was|were|be|it'?s|that'?s|and|but|or|just|please|maybe))[ \t]+(?=not too (?:long|formal)\b(?! (?:ago|for|to)\b))/iu
+const PIECES = /(?:(?<!\d),|,(?!\d)|،)\s*|\bbut\b(?! not\b)|(?=\bbut not\b)|\band (?=(?:do not|don'?t|never|ask me|leave|keep|only|no|not|nothing|nowhere|nobody|avoid|ignore|skip|omit|exclude|stop (?:before|at|after)|hands off|wait for|check with|without)\b)|(?<!\p{L})(?:pero|aber|mais|mas|maar|sondern|بس|لكن|ولكن)\s+(?=(?:\p{L}+\s+){0,4}(?:no|nicht|nichts|kein\p{L}*|ne|não|non|niets?|geen|nur|solo|sin|ohne|sans|لا|ما|بدون|بلاش|مو|مش)(?!\p{L}))|(?<!\p{L})(?:y|und|et|en)\s+(?=(?:no|nicht|nichts|kein\p{L}*|ne|niet|geen|nur|solo|sin|ohne|sans|nunca|nie|frag\p{L}*|preg[uú]nt\p{L}*|demande)(?!\p{L}))|(?<=\s)(?=و(?:لا(?!\p{L})|بدون|ما ت|اس[أا]ل|انتظر))|(?<=\S)(?<!\b(?:is|are|was|were|be|it'?s|that'?s|and|but|or|just|please|maybe))[ \t]+(?=not too (?:long|formal)\b(?! (?:ago|for|to)\b))/iu
 // "the tests", "or the config": one more thing under the "don't" before it, not an order of its own.
 const LISTED = /^(?:(?:or|and|nor)\b|(?:the|a|an|my|our|your|its|their|this|that|these|those|any|all)\b|\S+$)/i
 const GATE = /\b(?:ask(?:ing)? (?:me|first|before)|check(?:ing)? with me|confirm(?:ing)? with me|wait(?:ing)? for (?:me|my)|my (?:approval|ok|okay|go|go-ahead|permission|confirmation|sign-off|say-so|answer|choice|decision|reply|word|signal)|until (?:i|we)\b|run it by me|i (?:approve|confirm|agree|choose|decide|pick|answer|say|tell|give)\b|(?:show|let) me\b.{0,40}\b(?:before|first))/i
@@ -462,7 +462,8 @@ const BACKWARD = /\b(?:it|its|them|they|that|this|those|these|ones?|there|here|s
 
 // "No people in it", "no gloves she has ten pairs": the thing is named before the pronoun.
 const NAMES_FIRST = /^((?:no|without|leave|keep) (?:(?!(?:it|its|them|they|that|this|those|these|one|there|here)\b)[\p{L}\p{N}-]+ ){1,8}?)(?:it|them|they|there|here|one|that|this)\b.*$/iu
-const CLAUSES = /[,،;]\s*|\b(?:and|then)\s+/i
+// The comma of "10,000" ends nothing.
+const CLAUSES = /(?:(?<!\d),|,(?!\d)|[،;])\s*|\b(?:and|then)\s+/i
 
 // "No macros, and a total at the bottom", "don't use the word cozy, and suggest a photo": what follows is wanted.
 const MORE_WORK = new RegExp(`^and (?:(?:then |also |please )(?:${VERBS})\\b|(?:${VERBS}) (?:the|an?|my|our|your|his|her|their|me|us|it|them|this|that|these|those|some|all|any|every|each|one|two|three|\\d+)\\b|an? |(?!(?:the|my|our|your|its|his|her|their|any|all|no|not|do|don'?t|never)\\b)[a-z]+ (?:the|an?|my|our|your|me|us|it|them) )`, 'i')
@@ -844,10 +845,25 @@ function tied(sentence        , piece        )         {
 
   return sentence.slice(isOrder(before) ? start : start - before.length, isOrder(next) ? end : end + next.length)
 }
+// "Do not:" over a list says what each of its points says: a point that is put back needs those words.
+const OVER_POINTS = /^\W*((?:please )?(?:(?:do not|don'?t|never|must not|avoid)(?: [\p{L}'-]+){0,3}|ask me (?:first )?before(?: you)?(?: [\p{L}'-]+)?))[\s:*_]*$/iu
+const POINT = /^\s*(?:[-*•–—]|\d{1,2}[.)])[ \t]+(?:\[[ x]?\][ \t]+)?(?=\S)/i
+function pointed(typed        )         {
+  if (!/\n\s*(?:[-*•–—]|\d{1,2}[.)])[ \t]/.test(typed)) return typed
+  const all = typed.split('\n')
+  let start = ''
+  return all.map((line, i) => {
+    if (POINT.test(line)) return start === '' || forbids(line) || GATE.test(line) ? line : `${start} ${line.replace(POINT, '').trim()}`
+    if (line.trim() === '') return line
+    start = POINT.test(all.slice(i + 1, i + 4).find(one => one.trim() !== '') ?? '') ? (OVER_POINTS.exec(line)?.[1]?.trim() ?? '') : ''
+    return start === '' ? line : ''
+  }).join('\n')
+}
+
 /** The draft's limits that the rewrite does not repeat in any words. Each comes back as the person's whole sentence, once. */
 export function forgotten(typed        , rewritten        )           {
   // A long run of spaces says nothing, and costs time.
-  const [draft, text] = [typed, rewritten].map(one => one.replace(/[ \t]{3,}/g, '  '))
+  const [draft, text] = [pointed(typed), rewritten].map(one => one.replace(/[ \t]{3,}/g, '  '))
   const isEnglish = ENGLISH.test(draft)
   const orders = split(text, /(?<=[.!?;:])\s+|\n+/)
   // A list typed with dashes or stars: the mark stands before the "no" that makes the line a limit.
@@ -894,7 +910,7 @@ export function forgotten(typed        , rewritten        )           {
   const counted = () => {
     if (counts !== undefined) return counts
     counts = new Map()
-    for (const one of draft.split(/[,،;.!?\n]\s*|\b(?:and|but|then)\s+/i)) for (const word of stems(one, isEnglish)) counts.set(word, (counts.get(word) ?? 0) + 1)
+    for (const one of draft.split(/(?:(?<!\d),|,(?!\d)|[،;.!?\n])\s*|\b(?:and|but|then)\s+/i)) for (const word of stems(one, isEnglish)) counts.set(word, (counts.get(word) ?? 0) + 1)
     return counts
   }
   const weigh = (words                   ) => words.reduce((sum, word) => sum + (PALE.has(word) ? 0.4 : 1), 0)
@@ -948,7 +964,7 @@ export function forgotten(typed        , rewritten        )           {
     if (limit.words.length === 2 && !strict.some(one => limit.words.every(word => one.about.has(word)))) return false
     if (limit.isFreeze && limit.words.every(word => WEAK.has(word) || /^(?:fil|cod)e?s?$/.test(word)) && !strict.some(one => EVERY.test(one.low) || /\bread[- ]only\b/.test(one.low))) return false
 
-    return limit.said.split(/\b(?:or|and|nor|plus)\b|[&,]/i).slice(1).every(part => {
+    return limit.said.split(/\b(?:or|and|nor|plus)\b|&|(?<!\d),|,(?!\d)/i).slice(1).every(part => {
       const words = stems(part, isEnglish)
       return words.length === 0 || strict.some(one => words.some(word => one.about.has(word)))
     })
@@ -989,7 +1005,7 @@ export function forgotten(typed        , rewritten        )           {
     }
     const behind = (limit       ) => {
       const start = sentence.indexOf(limit.said), near = Math.max(0, start - 240)
-      const from = Math.max(...[...sentence.slice(near, start).matchAll(/[,،;]\s*|\band\s+/gi)].map(found => near + found.index + found[0].length).filter(at => sentence.slice(at, start).split(/\s+/).length > 4 && ORDER.test(sentence.slice(at, start)) && !/^(?:do not|don'?t|never|no|not|only|without)\b/i.test(sentence.slice(at))), 0)
+      const from = Math.max(...[...sentence.slice(near, start).matchAll(/(?:(?<!\d),|,(?!\d)|[،;])\s*|\band\s+/gi)].map(found => near + found.index + found[0].length).filter(at => sentence.slice(at, start).split(/\s+/).length > 4 && ORDER.test(sentence.slice(at, start)) && !/^(?:do not|don'?t|never|no|not|only|without)\b/i.test(sentence.slice(at))), 0)
 
       if (!limit.leans || standsAlone(limit)) return limit.said
       if (start <= 0 && sentence.split(/\s+/).length <= 40) return sentence
@@ -1007,7 +1023,7 @@ export function forgotten(typed        , rewritten        )           {
     if (all.length <= 60 && all.every(one => one.length < sentence.length)) {
       const spans = all.map(piece => [sentence.indexOf(piece), sentence.indexOf(piece) + piece.length]         )
       let from = 0
-      for (const one of sentence.split(/[,;]\s*|\.\s+|\band\s+/i)) {
+      for (const one of sentence.split(/(?:(?<!\d),|,(?!\d)|;)\s*|\.\s+|\band\s+/i)) {
         const start = sentence.indexOf(one, from), end = start + one.length
         from = end
         if (!OTHER_LIMIT.test(one) || spans.some(([a, b]) => start < b && a < end) || one.split(/\s+/).length > 14 || all.some(piece => piece.includes(one.trim())) || set.some(limit => limit.said.includes(one.trim()) || one.includes(limit.said))) continue
@@ -1100,6 +1116,15 @@ function unwrapped(text        , draft        )         {
 
 /** What goes in the box. Empty: there is nothing in the reply that could. */
 export function clean(reply        , draft        , job                   = 'fix')         {
+  const text = candidate(reply, draft, job)
+  if (!text || job === 'fix') return text
+  const own = forgotten(draft, text)
+
+  return own.length === 0 ? text : `${text}\n\n${own.join('\n')}`
+}
+
+/** The checked text of the model, before a lost limit is put back. The panel can hold it for a look. */
+export function candidate(reply        , draft        , job                   = 'master')         {
   if (typeof reply !== 'string' || !draft.trim()) return ''
   let text = reply.trim()
   const fenced = WRAPPER.exec(text)
@@ -1117,8 +1142,6 @@ export function clean(reply        , draft        , job                   = 'fix
   text = requoted(draft, attachments(text, draft))
   if (job === 'fix') return text
   if (/^(?:sure|certainly)[,!]|^as an ai\b/i.test(text) || grants(text, draft) || asksBack(text, draft)) return ''
-  text = plain(text, draft)
-  const own = forgotten(draft, text)
 
-  return own.length === 0 ? text : `${text}\n\n${own.join('\n')}`
+  return plain(text, draft)
 }

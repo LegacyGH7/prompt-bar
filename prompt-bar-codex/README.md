@@ -12,7 +12,7 @@ A panel beside your chat in the ChatGPT desktop app. Write a rough draft in it, 
 
 Nothing goes to your chat until you press a button for it.
 
-**Read a rewrite before you send it.** Fix Text tells you if it lost a "don't", a number, a link or a `$skill` name. Master prompt tells you if a link, a `$skill` name or a number is missing, but it doesn't catch every number. It won't tell you about a missing "don't". You'll see the warning under the result.
+**Read a rewrite before you send it.** Fix Text tells you if it lost a "don't", a number, a link or a `$skill` name. Master prompt tells you if a link, a `$skill` name or a number is missing. If it forgets a rule from your draft, it adds the rule at the end. If the rewrite goes against a rule, it waits until you press **Use it anyway**. It doesn't catch everything. You'll see the warning under the result.
 
 Keys: in the draft, Ctrl+Enter runs Master prompt and Ctrl+Shift+Enter runs Fix Text. In the result, Ctrl+Enter puts it in the message box. On a Mac, use Cmd.
 
