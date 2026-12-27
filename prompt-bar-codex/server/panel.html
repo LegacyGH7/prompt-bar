@@ -248,7 +248,9 @@ async function follow(job, draft, start) {
   const isMoved = got.text && $('draft').value !== draft
   say(got.say + (got.how === 'done' ? ` (${(got.ms / 1000).toFixed(1)} s)` : '') + (got.read ? ` It read the last ${got.read === 1 ? 'message' : got.read + ' messages'} of this chat.` : '') + (isMoved ? ' You changed your draft in the meantime, so this is for the earlier version.' : ''))
   title(document.hasFocus() || got.how === 'stopped' ? '' : 'ready')
-  show(); keep(); limits()
+  show(); keep()
+  // Signed out: the note stays until the person is back from signing in, and then it goes.
+  if (/^Codex is not signed in/.test(got.say)) { loadSaid = got.say; askedAt = 0 } else limits()
   if (got.isChoice && $('models').hidden) $('choose').click()
   $(got.text ? 'use' : 'status').scrollIntoView({ block: 'nearest' })
 }

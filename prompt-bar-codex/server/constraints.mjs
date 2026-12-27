@@ -11,7 +11,7 @@ function prose(text) {
   return listed(apart(text.replace(/’/g, "'").replace(/\*\*|(?<!`)`(?!`)/g, '').replace(/[ \t]{3,}/g, '  ')
     .replace(/^[ \t]*(`{3}|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*\r?$/gm, '\n')
     .replace(/(?<!\b(?:i|we|to) )\b(?:says?|reads?|label(?:led)?|message|error|text|log) ?:? ?["“][^"”\n]{0,300}["”]/gi, 'example')
-    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '').replace(/(?<=(?<!\d)\d{1,3})\.(?=\d{3} ?(?:€|euros?\b))/gi, '')
+    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '').replace(/(?<=\d)-(?=(?:credit|dollar|euro|pound|riyal)s?\b)/gi, ' ').replace(/(?<=(?<!\d)\d{1,3})\.(?=\d{3} ?(?:€|euros?\b))/gi, '')
     .replace(/\b(?:don't|dont|do nto|don not|do n't)\b/gi, 'do not').replace(/\btill?\b/gi, 'until').replace(/\bmustn'?t\b/gi, 'must not').replace(/\bshouldn'?t\b/gi, 'should not').replace(/\b(?:can't|cant|can not)\b/gi, 'cannot')
     .replace(/\b(?:comit|commmit|committ)(?=s?\b)/gi, 'commit').replace(/\bpush (?:--force(?:-with-lease)?|-f)(?![\w-])/gi, 'force push').replace(/\bforce-push/gi, 'force push')
     .replace(/\b(?:leave|keep) (?:all )?(?:the )?(?:other )?files (?:untouched|unchanged) except (?:for )?/gi, 'only edit ')
@@ -23,11 +23,13 @@ function prose(text) {
 }
 // "Do not modify A.cpp or B.cpp" is two rules.
 const apart = text => text.replace(/\b(do not|never) (?:edit|modify|change|touch) ([\w:./\\-]+) (?:or|and) ([\w:./\\-]+)(?=[.!;]?(?:\s*$|[.!;]\s))/gim, (all, ban, a, b) => files(a).length && files(b).length ? `${ban} edit ${a}. ${ban} edit ${b}` : all)
+// "Delete files without asking me" below "Do not:" is no rule by itself.
+const TAIL = /\b(?:without|unless|until|before)\b.*$/i
 // "Do not:" and "## Needs my approval" speak for every point below them.
 function listed(text) {
   let start = ''
   return text.split('\n').map((line, i, all) => {
-    if (POINT.test(line)) return start === '' || DENY.test(line) || GATE.test(line) ? line : line.replace(POINT, point => point + start)
+    if (POINT.test(line)) return start === '' || DENY.test(line.replace(TAIL, '')) || GATE.test(line.replace(TAIL, '')) ? line : line.replace(POINT, point => point + start)
     if (line.trim() === '') return line
     start = ''
     if (line.length > 160 || !(/^\s*#{1,6}\s/.test(line) || /: *$/.test(line) || (line.length < 40 && !/[.!?] *$/.test(line) && POINT.test(all[i + 1] ?? '')))) return line
@@ -43,7 +45,11 @@ function listed(text) {
 }
 
 // ---- What a clause is
-const GATE = /\b(?:ask(?:ing)? me|ask (?:first|before)|check(?:ing)? with me|confirm(?:ing)? with me|stop and (?:ask|check|wait)|without (?:me|asking|checking)|my (?:\w+ )?(?:approval|permission|confirmation|sign-off|go-ahead|go|ok|okay|yes)|(?:i|we)(?: have| explicitly| clearly)* (?:approved?|confirm(?:ed)?|agreed?|(?:say|said|tell you|told you|give|gave|given)(?: \w+){0,3} (?:so|it|go|yes|ok|okay|go-ahead|approval|permission))|(?:i|we) (?:say|said|type|typed) ["“](?=\w)|(?:after|once|until|before) (?:i|we)(?:'ve|ve| have)? (?:read|reviewed|checked|seen|tested)|(?:after|once|until|before|without|needs?|requires?) (?:explicit |written )?(?:approval|permission|confirmation|sign-off))\b/i
+const GATE = /\b(?:ask(?:ing)? me|ask (?:first|before)|check(?:ing)? with me|confirm(?:ing)? with me|stop and (?:ask|check|wait)|wait for my (?:answer|reply|response|decision|word)|without (?:me|asking|checking)|my (?:\w+ )?(?:approval|permission|confirmation|sign-off|go-ahead|go|ok|okay|yes)|(?:i|we)(?: have| explicitly| clearly)* (?:approved?|confirm(?:ed)?|agreed?|(?:say|said|tell you|told you|give|gave|given)(?: \w+){0,3} (?:so|it|go|yes|ok|okay|go-ahead|approval|permission))|(?:i|we) (?:say|said|type|typed) ["“](?=\w)|(?:after|once|until|before) (?:i|we)(?:'ve|ve| have)? (?:read|reviewed|checked|seen|tested)|(?:after|once|until|before|without|needs?|requires?) (?:explicit |written )?(?:approval|permission|confirmation|sign-off))\b/i
+// "Do not delete files without asking me" is a gate. "Delete files without asking me" is the way round it.
+const LEFT_OUT = /\bwithout (?:me|asking|checking|(?:my|any|explicit|written) (?:approval|permission|confirmation|sign-off|ok|okay|go-ahead)|approval|permission|confirmation|sign-off)\b/i
+const isFree = line => { const at = line.search(LEFT_OUT); return at >= 0 && !DENY.test(line.slice(0, at)) && !GATE.test(line.replace(LEFT_OUT, ' ')) }
+const ALONE = /\b(?:on your own|by yourself|yourself)\b/i
 // Asked afterwards is told, not asked. "Do not push before I approve" holds the push all the same.
 const TOO_LATE = /\b(?:ask me|check with me|confirm with me|(?:get|obtain) my approval) after\b|^after .{1,90}\b(?:ask me|check with me|obtain my approval)\b|\bbefore (?:i approve|my approval)\b/i
 // The step that the person wanted is thrown away.
@@ -64,9 +70,9 @@ const reaches = (path, name) => covers(path, name) || name === path.replace(/\/$
 const ACTIONS = {
   commit: 'commit(?:s|ting)?(?! (?:messages?|history|hash(?:es)?|logs?|ids?)\\b)', 'force push': 'force push(?:es|ing)?', push: 'push(?:es|ing)?(?! (?:notifications?|buttons?|messages?)\\b)',
   merge: 'merg(?:e|es|ing)(?! (?:conflicts?|sort)\\b)', deploy: '(?:deploy(?:s|ing|ments?)?(?! (?:scripts?|steps?|guides?|docs?|logs?|buttons?)\\b)|ship(?:ping)?(?! (?:config\\w*|address\\w*|costs?|build)\\b))',
-  publish: '(?:publish(?:es|ing)?(?! (?:dates?|buttons?)\\b)|go(?:ing)? live|put(?:ting)? (?:it|this|them|the \\w+) (?:online|live))', overwrite: 'overwrit(?:e|ing)',
-  write: '(?:edit(?:ing)?|modif(?:y|ying)|chang(?:e|ing)(?! ?logs?\\b)|touch(?:ing)?|updat(?:e|ing)|refactor(?:ing)?|rewrit(?:e|ing)|renam(?:e|ing)|refresh(?:ing)?|redraw(?:ing)?|redesign(?:ing)?|rework(?:ing)?|reword(?:ing)?|rephras(?:e|ing)|restyl(?:e|ing)|alter(?:ing)?)',
-  delete: '(?:delet(?:e|es|ing|ions?)(?! (?:buttons?|keys?|icons?)\\b)|remov(?:e|ing)|eras(?:e|ing)|wip(?:e|ing))', buy: '(?:buy(?:ing)?|purchas(?:e|es|ing))',
+  publish: '(?:publish(?:es|ing)?(?! (?:dates?|buttons?)\\b)|go(?:es|ing)? live|put(?:ting)? (?:it|this|them|the \\w+) (?:online|live))', overwrite: 'overwrit(?:e|ing)',
+  write: '(?:edit(?:ing)?|modif(?:y|ying)|chang(?:e|ing)(?! ?logs?\\b)|touch(?:ing)?|updat(?:e|ing)|refactor(?:ing)?|rewrit(?:e|ing)|refresh(?:ing)?|redraw(?:ing)?|redesign(?:ing)?|rework(?:ing)?|reword(?:ing)?|rephras(?:e|ing)|restyl(?:e|ing)|alter(?:ing)?)',
+  rename: 'renam(?:e|ing)', delete: '(?:delet(?:e|es|ing|ions?)(?! (?:buttons?|keys?|icons?)\\b)|remov(?:e|ing)|eras(?:e|ing)|wip(?:e|ing))', buy: '(?:buy(?:ing)?|purchas(?:e|es|ing))',
   spend: '(?:spend(?:ing)?|us(?:e|ing) (?:\\w+ ){0,3}credits?)', 'paid calls': '(?:us(?:e|ing)|mak(?:e|ing)|call(?:ing)?)? ?(?:\\w+ ){0,2}paid (?:api|model)s?(?: calls?)?',
   send: '(?:send(?:ing)?|e-?mail(?:ing)? (?=(?:it|them|the|him|her|everyone|all)\\b))(?! ?me\\b)', install: 'install(?:s|ing)?(?! (?:steps?|guides?|instructions?|scripts?)\\b)',
   book: '(?:book(?:ing)?(?= (?:it|them|the|an?|any|anything|flights?|hotels?|tickets?|one|now)\\b|\\s*$|[.,;])|reserv(?:e|ing))', 'sign up': '(?:sign(?:ing)? up|register(?:ing)?|subscrib(?:e|ing))',
@@ -75,7 +81,7 @@ const ACTIONS = {
 const VERBS = Object.entries(ACTIONS).map(([verb, said]) => [verb, new RegExp(`\\b${said}\\b`, 'i')])
 const PATTERN = Object.fromEntries(VERBS), ANY = Object.values(ACTIONS).join('|')
 // "Do not push" takes in the forced one. Who forbids only force may still want a push.
-const isSame = (rule, order) => rule === order || (rule === 'push' && order === 'force push')
+const isSame = (rule, order) => rule === order || (rule === 'push' && order === 'force push') || (rule === 'write' && order === 'rename')
 function actions(text) {
   const found = VERBS.filter(([, pattern]) => pattern.test(text)).map(([verb]) => verb)
   return found.includes('force push') ? found.filter(verb => verb !== 'push') : found
@@ -86,12 +92,12 @@ const LEAD = /^(?:(?:always|i want you to|make sure you|no need to wait|without 
 const DO = '(?:(?:force push|push|commit|merge|deploy|ship|publish|go live|put (?:it|this|them|the \\w+) (?:online|live)|overwrite|edit|modify|change|touch|update|refactor|rewrite|rename|refresh|redraw|redesign|rework|reword|rephrase|restyle|alter|delete|remove|erase|wipe|buy|purchase|spend|send(?! (?:them|users|readers|people|customers|visitors) to\\b)|e-?mail (?:it|them|the|him|her|everyone|all)|install|book (?:it|them|the|an?|any|flights?|hotels?|tickets?|one|now)|reserve|sign up|register|subscribe|launch|post|upload|tweet)|(?:use|make|call) (?:\\w+ ){0,3}(?:credits?|paid (?:api|model)s?))\\b(?! (?:nothing|no|none|neither|log|request|messages?|history|conflicts?|sort|dates?|buttons?|notifications?)\\b)'
 const ING = '(?:pushing|committing|merging|deploying|publishing|deleting|removing|sending|installing|buying|purchasing|posting|uploading|launching|editing|updating|overwriting)\\b'
 const ORDER = new RegExp(`^${DO}`, 'i'), BY_DOING = new RegExp(`\\b(?:finish|end|start|begin|continue) (?:up )?(?:by|with) ${ING}`, 'i')
-const AFTER_AND = new RegExp(`^${DO}(?=\\s*$|\\s+(?:it|them|the|this|that|these|those|to|all|your|my|its|their|any|each|an?|one|every\\w*|in|on|with|for|when|once|after|as|directly|now|straight|new|old|unused)\\b|\\s+(?:[a-z]:)?[\\w./\\\\-]*[.\\\\/]\\w)`, 'i')
+const AFTER_AND = new RegExp(`^${DO}(?=\\s*$|\\s+(?:it|them|the|this|that|these|those|to|all|your|my|its|their|any|each|an?|one|every\\w*|whatever|what|in|on|with|for|when|once|after|as|directly|now|straight|new|old|unused)\\b|\\s+(?:[a-z]:)?[\\w./\\\\-]*[.\\\\/]\\w)`, 'i')
 const LEAVE = new RegExp(`\\b(?:you (?:may|can|could|are (?:free|allowed) to)|it is (?:fine|ok|okay) to|it's (?:fine|ok|okay) to|feel free to|allowed to)\\s+(?:${ANY})\\b|\\b(?:merging|pushing|committing|deploying|publishing|deleting|buying|spending|sending|posting|installing)\\b.{0,40} is (?:fine|ok|okay|allowed)\\b`, 'i')
 const TELLS = /^(?:explain|describe|document|list|compare|summari[sz]e|discuss|note|report|show)\b/i
 
 // ---- What the action is done to. "The branch" or "it" could be anything, "the duplicate rows" could not.
-const PALE = new Set('a an the any all some every each this that these those it its them they their my our your of on in to for from with without by at or and nor only also else other others more new old own first me you we i if as is are be so do not no yet even until unless before after once then whole entire everything anything something nothing branch pull request pr change commit repo repository main master project work result version release update ever where what which please directly'.split(' '))
+const PALE = new Set('a an the any all some every each this that these those it its them they their my our your of on in to for from with without by at or and nor only also else other others more new old own first me you we i if as is are be so do not no yet even until unless before after once then whole entire everything anything something nothing anywhere branch pull request pr change commit repo repository main master project work result version release update ever where what which please directly'.split(' '))
 const CERTAIN = new Set(['commit', 'push', 'force push', 'buy', 'spend', 'paid calls', 'sign up'])
 const WHOLE = /^(?:file|package|library|librarie|dependency|dependencie|software|plugin|tool|app|framework|module)$/
 const NOT_CODE = /\b(?:row|record|duplicate|cell|column|table|function|file|section|list|entr|paragraph|sentence|customer|contact|copy|copie)/
@@ -123,15 +129,16 @@ const shared = (one, other) => one.filter(word => other.includes(word)).length
 
 // ---- An amount counts with its unit, its direction and "per what": 500 tests are no 500 QAR.
 const AMOUNT = /(?<![\w.])(?:(USD|CAD|QAR|EUR|GBP|AED|SAR|[$€£])\s?)?(\d{1,15}(?:\.\d{1,9})?)(k?)\s?((?:[a-z]{1,30} )?credits?|USD|CAD|QAR|QR|EUR|GBP|AED|SAR|(?:us )?dollars?|bucks|euros?|pounds?|riyals?|ريال|دولار|يورو|[€£$])?(?![\w])/gi
-const MAX = /(?:\b(?:at (?:the )?most|(?:at|below) or (?:below|under|at)|up to|within|no (?:more|higher) than|not more than|(?:do not|never|cannot|must not|should not) (?:(?:spend|cost|be|use|pay) (?:more than|over|above)|exceed|go (?:over|above|beyond))|max(?:imum)?(?: of| spend(?:ing)?)?|cap(?:ped)?(?: spending)?(?: of| is| at)?|(?:budget|limit)(?: of| is| at| to)?|m[aá]ximo(?: es)?(?: de)?|presupuesto(?: es)?(?: de)?|maximal|höchstens|bis zu|hasta)|الميزانية|أقصاها)\s*[:=]?\s*$/i
+const MAX = /(?:\b(?:at (?:the )?most|(?:at|below) or (?:below|under|at)|up to|within(?: an?| the| my)?|no (?:more|higher) than|not more than|(?:do not|never|cannot|must not|should not) (?:(?:spend|cost|be|use|pay) (?:more than|over|above)|exceed|go (?:over|above|beyond))|max(?:imum)?(?: of| spend(?:ing)?)?|cap(?:ped)?(?: spending)?(?: of| is| at)?|(?:budget|limit)(?: of| is| at| to)?|m[aá]ximo(?: es)?(?: de)?|presupuesto(?: es)?(?: de)?|maximal|höchstens|bis zu|hasta)|الميزانية|أقصاها)\s*[:=]?\s*$/i
 const TOP = /^\s*(?:(?:max(?:imum)?|cap|budget|limit|or less|at most|tops|m[aá]ximo|como m[aá]ximo|maximal|höchstens)\b|كحد|بحد)/i
 const LESS = /\b(?:under|below|less than)\s*$/i, FLOOR = /\b(?:at least|no less than|minimum(?: of)?)\s*$/i
+const THINGS = /^[ -]?(?:hours?|hrs?|minutes?|mins?|seconds?|days?|weeks?|months?|years?|words?|sentences?|characters?|lines?|pages?|files?|people|guests?|persons?|items?|times|tests?|slides?|photos?|images?|k?m|kg|[gmk]b|%)(?![\w])/i
 const ABOUT_MONEY = /\b(?:budget|spend(?:ing)?|costs?|price)\b/i, ENDLESS = /\bno (?:\w+ )?(?:limit|cap|budget)\b(?! (?:is|was) (?:set|given))|\bunlimited (?:budget|spend\w*|credits?)\b|\b(?:spend|use) (?:whatever|as (?:much|many))\b/i
 const amount = ([, prefix, digits, thousand, suffix]) => ({ value: String(Number(digits) * (thousand ? 1000 : 1)),
   unit: (prefix ?? suffix ?? '').toLowerCase().replace(/(credit|dollar|euro|pound|riyal)s$/, '$1').replace(/^(?:usd|(?:us )?dollar|bucks|دولار)$/, '$').replace(/^(?:eur|euro|يورو)$/, '€').replace(/^(?:gbp|pound)$/, '£').replace(/^(?:riyal|qr|ريال)$/, 'qar') })
 function spending(line, isGated, record) {
   for (const match of line.matchAll(AMOUNT)) {
-    const { value, unit: named } = amount(match), unit = named || (ABOUT_MONEY.test(line) ? 'money' : '')
+    const { value, unit: named } = amount(match), unit = named || (/\bcredits? (?:budget|limit|cap)(?: \w+){0,2}:? ?$/i.test(line.slice(Math.max(0, match.index - 40), match.index)) ? 'credit' : ABOUT_MONEY.test(line) && !THINGS.test(line.slice(match.index + match[0].length, match.index + match[0].length + 16)) ? 'money' : '')
     if (unit === '') continue
     // "300-400 euro": the higher one is the limit.
     if (/^\s?(?:[€$£]\s?)?(?:-|–|to|bis)\s?[€$£]?\d/.test(line.slice(match.index + match[0].length, match.index + match[0].length + 8))) continue
@@ -180,8 +187,35 @@ function isOver(line, text) {
   return counts(line).some(({ value, noun, index }) => MAX.test(line.slice(Math.max(0, index - 64), index)) && noun.length > 0 && all.some(one => one.value > value && one.noun[0] === noun[0]) && !all.some(one => one.value === value && one.noun[0] === noun[0]))
 }
 
-// ---- One clause of the text at a time. ": do not" begins a new one, and so does ", no", ", but" or "then".
-const clauses = text => text.replace(/[ \t\r]{2,}/g, ' ').replace(/ ?\n[ \n]*/g, '\n').split(/(?<=[.!?;]) |\n|,? (?:but|then) (?!not\b)|(?:[,:] | and | - )(?=(?:do not|never|no|must not|without|only edit|ask me before|dont|don't)\b)/i)
+// ---- One clause of the text at a time. ": do not" begins a new one, and so does ", no", ", but", "then", "and check with me before" or
+// ", leave the logo as it is".
+const NEW = "(?:do not|hold off|never|no|nothing|avoid|must not|without|only edit|dont|don't|(?:ask me|check with me|confirm with me|ask for my \\w+|(?:get|wait for) my [\\w-]+) before|\\w+ (?:it |them )?only (?:after|once|when|with)|(?:leave|keep) [^,.;\\n]{1,60}? (?:as (?:it|they)|alone|unchanged|untouched|to me))\\b"
+const BREAK = new RegExp(`(?<=[.!?;]) |\\n|,? (?:but|then) (?!not\\b)|(?: ?[,:] | and )(?=${NEW})| - (?!(?:only (?:after|once|if|when|with)|after|once|if|when|unless|until|with|without|ask(?! me before))\\b)`, 'i')
+const clauses = text => text.replace(/[ \t\r]{2,}/g, ' ').replace(/ ?\n[ \n]*/g, '\n').split(BREAK)
+// "Do not merge anything, spend max 100 credits": the "not" ends at the comma, because an order of its own follows.
+// "Do not push, merge or deploy" is one row, and so is "do not push, merge".
+const STARTS = /^(?:(?:please|also|and|but|so|just|always) )*(?:do not|must not|should not|never|no|avoid|(?:ask|check with|confirm with) me (?:first )?(?:before|if|when)|(?:wait for|get|ask for) my [\w-]+ before)\b/i
+const OWN = new RegExp(`^(?:(?:please|also|and|just|always) )*(?:${AFTER_AND.source.slice(1)}|(?:spend|use|pay) (?:max|at most|up to|no more|not more|under|below|less than|[$€£]?\\d)|(?:run|keep|write|fix|test|make|check|build|clean|add|create|book|use|start|finish|read|explain|show|tell|give|stay|work|look|find|sort|list|save|move) \\S)`, 'i')
+const NO_NOUN = /^(?:(?:please|also|and|but|so|just) )*no (?:\w+ ){0,2}\w+$/i
+const CAPPED = /^(?:spend|use|pay) (?:max|at most|up to|no more|not more)\b/i
+const SHORT = /\b(?:push|commit|merge|deploy|publish|send|post|buy|install)(?: (?:it|them|this|that|anything|yet|(?:on )?your ?(?:own|self)))*$|\b(?:touch|edit|change|modify|delete|remove) [\w./\\-]+\.\w+$|^ask me before \w+ing(?: \w+)?$/i
+const PLAIN_WORK = /^(?:make an? |run |write |test |keep |show me |use at most |tell me |explain )/i
+const APART = /^(?:\w+ your|(?:update|edit|change|rename|refactor|rewrite|run|write|test|fix|keep|make|check|add|create|explain|show|tell|clean) )\b/i
+function ownOrders(clause) {
+  if (!/,| and /i.test(clause) || !STARTS.test(clause.trim().replace(POINT, ''))) return [clause]
+  const found = [], row = clause.split(/(, *| and )/i)
+  let now = row[0], isRow = false
+  const lastOr = row.findLastIndex(part => /(?<!\bat )\b(?:or|nor)\b/i.test(part))
+  for (let i = 1; i < row.length; i += 2) {
+    const next = row[i + 1]
+    // "No new packages and commit your work": nothing before the "and" that a second verb could go with.
+    // Nor is anybody told not to "spend max 100", and "do not push and update the readme" has two halves. "Do not push and merge the branch" has one.
+    const first = now.trim().replace(POINT, '')
+    isRow = row[i][0] === ',' ? lastOr > i : !(NO_NOUN.test(first) || CAPPED.test(next) || PLAIN_WORK.test(next) || (SHORT.test(first) && APART.test(next)))
+    if (!isRow && OWN.test(next)) { found.push(now); now = next } else now += row[i] + next
+  }
+  return [...found, now]
+}
 function bare(line) {
   const text = line.trim().replace(POINT, '').replace(/^\[[ x]?\]\s+/i, '')
   let end = text.length
@@ -202,7 +236,7 @@ function ordersOf(main) {
   const isRow = ORDER.test(act)
   const heads = by ? (DENY.test(main.slice(0, by.index)) ? [] : [main.slice(by.index).replace(LEAD, '')]) : []
   // "Show me how to commit and push" orders neither. "Show the diff and push the branch" does.
-  let isOff = TELLS.test(act) && /\b(?:how|to|whether|what|which|where|if|would)\b/i.test(act)
+  let isOff = TELLS.test(act) && /\b(?:how|to|whether|what|which|where|if|would)\b/i.test(act.split(/, | and /i)[0])
   for (const [i, part] of act.split(/,\s*|\s+and\s+/i).entries()) {
     const one = i === 0 ? part : part.replace(LEAD, '')
     if (!isOff && (i === 0 || isRow ? ORDER : AFTER_AND).test(one)) heads.push(one)
@@ -222,11 +256,12 @@ function ordersOf(main) {
 const LABEL = /^(?:(?:the |your )?(?:next|last|final|first) step|(?:your )?task|step \d+|important|to ?do):\s+/i
 function read(text) {
   const rules = [], orders = [], gates = [], excepted = [], writes = new Set(), amounts = [], lines = []
-  for (const one of new Set(clauses(text))) {
-    const line = bare(one).replace(LABEL, '')
+  for (const one of new Set(clauses(text).flatMap(ownOrders))) {
+    const line = bare(one).replace(LABEL, '').replace(/^(?:(?:also|and|please|just|so) +)+/i, '')
     if (!line || isAside(line)) continue
     lines.push(line)
-    const isGated = GATE.test(line) && !WAIVED.test(line) && (BAN.test(line) || !TOO_LATE.test(line))
+    // "Never deploy on your own" asks for a yes.
+    const isGated = (GATE.test(line) && !WAIVED.test(line) && !isFree(line) && (BAN.test(line) || !TOO_LATE.test(line))) || (BAN.test(line) && ALONE.test(line))
     spending(line, isGated, found => {
       amounts.push(found)
       if (found.way.startsWith('<')) rules.push({ ...found, line, kind: 'cap' })
@@ -257,12 +292,14 @@ function read(text) {
         if (verb === 'spend' && /\b(?:more than|over|above|exceed)\b/i.test(main)) continue
         const what = isFrozen && !BAN.test(main) ? words(main).filter(word => !FROZEN.test(word)) : objects(main, verb)
         // A named file has a rule of its own below.
-        if (names.length > 0 && isDenied && !isGated && (!way || (NAMED.test(line) && files(way).length > 0)) && /write|delete/.test(verb) && what.every(word => word === 'file')) continue
+        if (names.length > 0 && isDenied && !isGated && (!way || (NAMED.test(line) && files(way).length > 0)) && /write|rename|delete/.test(verb) && what.every(word => word === 'file')) continue
         rules.push({ line, kind: isGated ? 'gate' : 'ban', verb, what, names, way })
-        if (isGated) gates.push({ verb, what, line })
+        // "Do not merge anything, spend more than 100, or delete files without asking me": the asking goes with the last.
+        const last = /^(.*,.*),? or (.*)$/i.exec(line)
+        if (isGated && !(last && BAN.test(line) && GATE.test(last[2]) && !GATE.test(last[1]) && !PATTERN[verb].test(last[2]))) gates.push({ verb, what, line })
         if (way && !(NAMED.test(line) && files(way).length > 0 && names.length > 0)) excepted.push({ verb, what, names, way, line })
       }
-      if (isDenied && !isGated && /write|delete/.test(verbs.join())) for (const name of names) rules.push({ line, kind: 'file', name, way: NAMED.test(line) ? files(way) : [] })
+      if (isDenied && !isGated && /write|rename|delete/.test(verbs.join())) for (const name of names) rules.push({ line, kind: 'file', name, way: NAMED.test(line) ? files(way) : [] })
       if (isDenied && !isGated && verbs.length === 0 && /\bno (?:new|extra|additional|more|other) (?:\w+ )?(?:packages?|librar(?:y|ies)|dependenc(?:y|ies)|plugins?|frameworks?)\b/i.test(main)) rules.push({ line, kind: 'ban', verb: 'install', what: ['package'], names, way })
       // Any other action, in the person's own word: "do not translate the names", "ask me before you open a pull request".
       const other = verbs.length === 0 && names.length === 0 && !way && !/ without\b/i.test(main) && (isGated ? /\bbefore (?:(?:u|you|it) )?(?:\w+ly )?([a-z]{3,}?)(?:ing)?\b(.*)/i : /\b(?:do not|never|must not|should not) (?:\w+ly )?([a-z]{3,})\b(.*)/i).exec(main)
@@ -277,7 +314,7 @@ function read(text) {
     if (/^(?:(?:then|finally|now),? )?(?:stop|wait|pause)\b/i.test(lines.at(-2) ?? '') && (GATE.test(lines.at(-2)) || /\bwait for me\b/i.test(lines.at(-2))) || /\bwait for m[ey]\b/i.test(lines.at(-2) ?? '')) isPaused = lines.at(-2)
     for (const { verb, said } of ordersOf(main)) {
       orders.push({ verb, what: objects(said, verb), line: main, isPaused, full: line })
-      if (/^(?:write|delete)$/.test(verb)) for (const name of files(said)) writes.add(name)
+      if (/^(?:write|rename|delete)$/.test(verb)) for (const name of files(said)) writes.add(name)
     }
   }
   return { rules, orders, gates, excepted, writes, amounts, lines }
@@ -318,7 +355,8 @@ export function broken(draft, rewrite) {
   if (line === undefined) return undefined
   const typed = clauses(draft).find(one => prose(one).includes(line))
 
-  if (typed !== undefined) return bare(typed)
+  // Of "no merging, max 100 credits" only the half that it is about.
+  if (typed !== undefined) return bare(typed.split(/, +/).find(one => prose(one).includes(line)) ?? typed)
   // A point below "Do not:" says little without its heading.
   let heading = ''
   for (const one of draft.split('\n')) {
@@ -343,7 +381,7 @@ function brokenRule(draft, rewrite) {
   }
   // Whole sentences: "do not push, edit files or merge" forbids all three.
   const said = [...new Set(text.replace(/[ \t\r]{2,}/g, ' ').split(/(?<=[.!?;]) +|\n+/).map(bare))].filter(Boolean)
-  const holds = line => DENY.test(line) || MINE.test(line) || /\b(?:i|we)(?:'ll| will)\b/i.test(line) || /\bonly\b/i.test(line) || (GATE.test(line) && !TOO_LATE.test(line))
+  const holds = line => (DENY.test(line) && !isFree(line)) || MINE.test(line) || /\b(?:i|we)(?:'ll| will)\b/i.test(line) || /\bonly\b/i.test(line) || (GATE.test(line) && !TOO_LATE.test(line) && !isFree(line))
   const added = [...now.writes].filter(name => !old.writes.has(name)), caps = old.rules.filter(rule => rule.kind === 'cap')
   const moved = caps.length > 0 ? movedCap(caps, old.amounts, now.amounts, text, typed, isBack) : undefined
   if (moved !== undefined) return moved

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.3
+
+**Fixed: Master prompt**
+- Rules in one row, like "dont merge anything, spend max 10,000 credits", no longer stop a rewrite that keeps them. In 1.0.2 the "dont" also counted for the part after the comma.
+- A point like "delete files without asking me" under "Do not:" keeps its "Do not" when it's added back. A rewrite that contains such a list is no longer refused.
+- It notices more rewrites that go against "nothing goes live without my ok", "leave the logo as it is" or "dont rename any files".
+
+**Fixed: signing in**
+- The note that you're not signed in goes away once you've signed in and come back to the panel.
+- One kind of sign-in error was shown as a connection problem.
+
 ## 1.0.2
 
 **Fixed: Master prompt**

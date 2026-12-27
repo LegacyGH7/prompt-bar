@@ -1,6 +1,6 @@
 {
   "name": "prompt-bar-panel",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A panel beside the chat that fixes typos or rewrites a rough draft before you send it.",
   "author": { "name": "LegacyGH7" },
   "homepage": "https://github.com/LegacyGH7/prompt-bar",

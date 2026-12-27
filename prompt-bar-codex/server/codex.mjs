@@ -19,6 +19,8 @@ const OLDEST = [0, 177]
 const TRIES = 5
 const ANSWER_MS = Number(process.env.PROMPT_BAR_CALL_MS ?? 30_000)
 const FOLDER = 'prompt-bar-panel-session-'
+// Signed out comes as a word of its own, or as a 401 inside another one.
+const kindOf = info => typeof info === 'string' ? info : Object.values(info ?? {})[0]?.httpStatusCode === 401 ? 'unauthorized' : Object.keys(info ?? {})[0]
 const stopped = () => Object.assign(new Error('Stopped.'), { isStopped: true })
 
 /** Whole lines of a stream. Node's own line reader also breaks at U+2028, which JSON may hold as it is. */
@@ -184,7 +186,7 @@ export async function open(options) {
         // Codex tries again by itself, for more than a minute. Signed out, that is no use; without a connection the person is told.
         else if (method === 'error' && p.willRetry && !isOver) {
           const status = Object.values(p.error?.codexErrorInfo ?? {})[0]?.httpStatusCode
-          if (status === 401) return halt(Object.assign(new Error('Signed out'), { kind: 'unauthorized' }))
+          if (kindOf(p.error?.codexErrorInfo) === 'unauthorized') return halt(Object.assign(new Error('Signed out'), { kind: 'unauthorized' }))
           onRetry(true)
           if (++tries >= TRIES) halt(Object.assign(new Error('No connection'), { kind: status >= 429 ? 'serverOverloaded' : 'offline' }))
         }
@@ -195,7 +197,7 @@ export async function open(options) {
           if (p.turn.status === 'completed') return end(resolve, { text: [...parts.values()].at(-1) ?? '', usage })
           if (p.turn.status === 'interrupted') return end(reject, stopped())
           const info = p.turn.error?.codexErrorInfo
-          end(reject, Object.assign(new Error(p.turn.error?.message ?? 'Codex could not answer.'), { kind: typeof info === 'string' ? info : Object.keys(info ?? {})[0] }))
+          end(reject, Object.assign(new Error(p.turn.error?.message ?? 'Codex could not answer.'), { kind: kindOf(info) }))
         }
       })
       ;(async () => {

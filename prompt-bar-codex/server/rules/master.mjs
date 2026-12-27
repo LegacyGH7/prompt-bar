@@ -848,12 +848,14 @@ function tied(sentence        , piece        )         {
 // "Do not:" over a list says what each of its points says: a point that is put back needs those words.
 const OVER_POINTS = /^\W*((?:please )?(?:(?:do not|don'?t|never|must not|avoid)(?: [\p{L}'-]+){0,3}|ask me (?:first )?before(?: you)?(?: [\p{L}'-]+)?))[\s:*_]*$/iu
 const POINT = /^\s*(?:[-*•–—]|\d{1,2}[.)])[ \t]+(?:\[[ x]?\][ \t]+)?(?=\S)/i
+// "Delete files without asking me" below "Do not:" is no limit by itself.
+const TAIL = /\b(?:without|unless|until|before)\b.*$/i
 function pointed(typed        )         {
   if (!/\n\s*(?:[-*•–—]|\d{1,2}[.)])[ \t]/.test(typed)) return typed
   const all = typed.split('\n')
   let start = ''
   return all.map((line, i) => {
-    if (POINT.test(line)) return start === '' || forbids(line) || GATE.test(line) ? line : `${start} ${line.replace(POINT, '').trim()}`
+    if (POINT.test(line)) return start === '' || forbids(line.replace(TAIL, '')) || GATE.test(line.replace(TAIL, '')) ? line : `${start} ${line.replace(POINT, '').trim()}`
     if (line.trim() === '') return line
     start = POINT.test(all.slice(i + 1, i + 4).find(one => one.trim() !== '') ?? '') ? (OVER_POINTS.exec(line)?.[1]?.trim() ?? '') : ''
     return start === '' ? line : ''
@@ -1141,7 +1143,8 @@ export function candidate(reply        , draft        , job                   = 
   if (fences(text) % 2 > fences(draft) % 2) return ''
   text = requoted(draft, attachments(text, draft))
   if (job === 'fix') return text
-  if (/^(?:sure|certainly)[,!]|^as an ai\b/i.test(text) || grants(text, draft) || asksBack(text, draft)) return ''
+  // "Do not:" over "- delete files without asking me" gives no leave to do it.
+  if (/^(?:sure|certainly)[,!]|^as an ai\b/i.test(text) || grants(pointed(text), draft) || asksBack(text, draft)) return ''
 
   return plain(text, draft)
 }
