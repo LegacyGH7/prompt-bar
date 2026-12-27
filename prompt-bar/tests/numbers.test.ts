@@ -60,9 +60,15 @@ test('a forgotten point under "Do not:" comes back with its "do not"', () => {
   for (const [draft, text, said] of [
     ['Fix the page.\n\nDo not:\n- push\n- rename files\n- add emojis', 'Fix the whole page. Do not push.', 'Do not rename files.\nDo not add emojis.'],
     ['Fix the page.\n## Do not touch\n- config.json\n- the footer', 'Fix the whole page.', 'Do not touch config.json.\nDo not touch the footer.'],
+    ['Fix the page.\n\nDo not:\n- delete files without asking me first\n- push until I approve', 'Fix the whole page.', 'Do not delete files without asking me first.\nDo not push until I approve.'],
     ['Fix the page.\n\nAsk me before:\n- deleting files', 'Fix the whole page.', 'Ask me before deleting files.'],
   ] as const) expect(clean(text, draft, 'master')).toBe(`${text}\n\n${said}`)
   expect(clean('Fix the page. Do not push or rename files.', 'Fix the page.\n\nDo not:\n- push\n- rename files', 'master')).toBe('Fix the page. Do not push or rename files.')
+})
+test('a "Do not:" list in the rewrite gives no leave', () => {
+  const [draft, text] = ['fix it, dont merge anything and ask me before deleting files', 'Fix it.\n\nDo not:\n- merge anything\n- delete files without asking me first']
+  expect(clean(text, draft, 'master')).toBe(text)
+  expect(clean('Fix it. Do not merge anything. Delete files without asking me.', draft, 'master')).toBe('')
 })
 test('the word "constructor" is a word like any other', () => {
   expect(() => changed('the constructor is broken', 'the class is broken')).not.toThrow()

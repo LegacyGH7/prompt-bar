@@ -2,6 +2,11 @@
 
 This list is for the bar in Claude Code. The panel for Codex has its own versions: [prompt-bar-codex/CHANGELOG.md](prompt-bar-codex/CHANGELOG.md).
 
+## 0.9.12
+
+**Fixed: Master prompt**
+- A point like "delete files without asking me" under "Do not:" keeps its "Do not" when it's added back. A rewrite that contains such a list is no longer refused.
+
 ## 0.9.11
 
 **Fixed: Master prompt**
