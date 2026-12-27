@@ -8,6 +8,9 @@ import { ask, clean, isCut, parts, same, SYSTEM } from '../hooks/master'
 import { calm, CALM_TICKS, fell, RETRY_MS, rose, stand } from '../hooks/stand'
 import { register, rewrite } from '../hooks/register'
 
+// The bar in the app's own frame, which has to be asked for.
+const FRAMED = { options: { frame: true } } as const
+
 const BAND = {
   plugin: 'prompt-bar',
   component: 'AbovePrompt',
@@ -128,7 +131,7 @@ const words = async (ui: any) => {
 
 for (const surface of SURFACES) {
   describe(surface, () => {
-    test('shows the session numbers and calls no model', async ($, on) => {
+    test('shows the session numbers and calls no model', FRAMED, async ($, on) => {
       const clock = mock.clock(on)
       const w = world(on)
       await $.session.start({ cwd: '/', surface, isInteractive: true })
@@ -142,7 +145,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('a fresh session has no numbers yet', async ($, on) => {
+    test('a fresh session has no numbers yet', FRAMED, async ($, on) => {
       mock.clock(on)
       world(on, { usage: { startedAt: 0, context: { window: 200_000 }, rateLimits: [] } })
       const ui = await $.ui.mount(bandOf(surface))
@@ -150,7 +153,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('Master prompt rewrites the draft in the box, Undo brings it back', async ($, on) => {
+    test('Master prompt rewrites the draft in the box, Undo brings it back', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on)
       const ui = await $.ui.mount(bandOf(surface))
@@ -168,7 +171,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('Fix Text tidies the draft with its own model and sends only the draft', async ($, on) => {
+    test('Fix Text tidies the draft with its own model and sends only the draft', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { draft: 'fix teh menu and make the button 20px', answer: () => ({ isAnswered: true, text: '1. Fix the menu.\n2. Make the button 20px.', usage: {} }) })
       const ui = await $.ui.mount(bandOf(surface))
@@ -183,7 +186,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('Undo goes back one press at a time', async ($, on) => {
+    test('Undo goes back one press at a time', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { draft: 'teh page' })
       const ui = await $.ui.mount(bandOf(surface))
@@ -202,7 +205,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('Master prompt says so when it left the draft alone, and a second press rewrites it anyway', async ($, on) => {
+    test('Master prompt says so when it left the draft alone, and a second press rewrites it anyway', FRAMED, async ($, on) => {
       const clock = mock.clock(on)
       const w = world(on, { draft: 'yes' })
       const ui = await $.ui.mount(bandOf(surface))
@@ -224,7 +227,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('a Master prompt that comes back the same as the draft is not called a rewrite', async ($, on) => {
+    test('a Master prompt that comes back the same as the draft is not called a rewrite', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { draft: 'Concept C' })
       const ui = await $.ui.mount(bandOf(surface))
@@ -237,7 +240,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('each button has its own Undo, and outside the terminal nothing moves when it lights up', async ($, on) => {
+    test('each button has its own Undo, and outside the terminal nothing moves when it lights up', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { draft: 'teh page', answer: () => ({ isAnswered: true, text: 'The page.', usage: {} }) })
       const ui = await $.ui.mount(bandOf(surface))
@@ -270,7 +273,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('Fix Text that changes a number or answers the text leaves the draft alone', async ($, on) => {
+    test('Fix Text that changes a number or answers the text leaves the draft alone', FRAMED, async ($, on) => {
       const clock = mock.clock(on)
       const w = world(on, { draft: 'set it too 45 pls' })
       const ui = await $.ui.mount(bandOf(surface))
@@ -291,7 +294,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('an empty box or a command never reaches the model', async ($, on) => {
+    test('an empty box or a command never reaches the model', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { draft: '  ' })
       const ui = await $.ui.mount(bandOf(surface))
@@ -304,7 +307,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('a draft edited meanwhile is kept, and the rewrite is in the chat', async ($, on) => {
+    test('a draft edited meanwhile is kept, and the rewrite is in the chat', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on)
       w.answer = () => {
@@ -319,7 +322,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('a failed call leaves the draft alone and the button ready', async ($, on) => {
+    test('a failed call leaves the draft alone and the button ready', FRAMED, async ($, on) => {
       const clock = mock.clock(on)
       const w = world(on, { answer: () => ({ isAnswered: false, reason: 'api-error', status: 529, error: 'overloaded', usage: {} }) })
       const ui = await $.ui.mount(bandOf(surface))
@@ -336,7 +339,7 @@ for (const surface of SURFACES) {
       await ui.unmount()
     })
 
-    test('a partial Master reply never replaces the draft', async ($, on) => {
+    test('a partial Master reply never replaces the draft', FRAMED, async ($, on) => {
       mock.clock(on)
       const w = world(on, { answer: () => ({ isAnswered: true, text: '<kept>Partial', usage: {} }) })
       const ui = await $.ui.mount(bandOf(surface))
@@ -348,7 +351,7 @@ for (const surface of SURFACES) {
   })
 }
 
-test('the model in the settings is the one asked', { options: { model: 'haiku' } }, async ($, on) => {
+test('the model in the settings is the one asked', { options: { frame: true, model: 'haiku' } }, async ($, on) => {
   mock.clock(on)
   const w = world(on)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -372,7 +375,7 @@ test('links, paths, code, mentions and numbers must survive a fix', () => {
   expect(grew('fix it', '1. Fix it.')).toBe(false)
 })
 
-test('in the terminal a mark stands where the cache is now', async ($, on) => {
+test('in the terminal a mark stands where the cache is now', FRAMED, async ($, on) => {
   const clock = mock.clock(on)
   const w = world(on)
   const ui = await $.ui.mount(bandOf('terminal'))
@@ -423,7 +426,7 @@ test('only green, yellow and red are ever drawn', () => {
   expect([...used].sort()).toEqual([GREEN, YELLOW, RED, '#8a8a8a', '#a6a6a6'].sort()) // and two greys
 })
 
-test('Side chat puts /btw before the draft, takes it off again and leaves commands alone', async ($, on) => {
+test('Side chat puts /btw before the draft, takes it off again and leaves commands alone', FRAMED, async ($, on) => {
   const clock = mock.clock(on)
   const w = world(on, { draft: 'why is the sky blue' })
   const ui = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
@@ -454,7 +457,7 @@ test('Side chat puts /btw before the draft, takes it off again and leaves comman
   await ui.unmount()
 })
 
-test('Side chat hangs level with the bar, and stays away where there is no room', async ($, on) => {
+test('Side chat hangs level with the bar, and stays away where there is no room', FRAMED, async ($, on) => {
   mock.clock(on)
   world(on)
   const ui = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
@@ -467,7 +470,7 @@ test('Side chat hangs level with the bar, and stays away where there is no room'
   expect(await tight?.find({ type: 'Client' })).toBeUndefined()
 })
 
-test('Side chat has no box of its own, shows a patch under the pointer, and no outlined box in it is left with the padding the app adds', async ($, on) => {
+test('Side chat has no box of its own, shows a patch under the pointer, and no outlined box in it is left with the padding the app adds', FRAMED, async ($, on) => {
   mock.clock(on)
   world(on)
   const ui = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
@@ -506,7 +509,7 @@ for (const [surface, wide, middle, narrow] of [
   ['vscode', 110, 98, 45],
   ['mobile', 110, 98, 45],
 ] as const) {
-  test(`${surface} gives up words, then long labels, and never cuts a text`, async ($, on) => {
+  test(`${surface} gives up words, then long labels, and never cuts a text`, FRAMED, async ($, on) => {
     mock.clock(on)
     world(on)
     const big = await at($, surface, wide)
@@ -529,7 +532,7 @@ for (const [surface, wide, middle, narrow] of [
 }
 
 // The app's bar must not grow a second line: in 0.5.0 it did at most widths, and jumped as the numbers changed.
-test('desktop keeps one line and one height from 71 columns up, whatever it is doing', async ($, on) => {
+test('desktop keeps one line and one height from 71 columns up, whatever it is doing', FRAMED, async ($, on) => {
   mock.clock(on)
   world(on)
   // The arrow beside Master prompt takes three columns from 74 up, but not at 76 to 78, where it would cost the cache line.
@@ -550,7 +553,7 @@ test('desktop keeps one line and one height from 71 columns up, whatever it is d
 
 for (const surface of ['vscode', 'mobile'] as const) {
   // These draw a picture button as its name in letters, which is what crowded the bar.
-  test(`${surface} has no picture buttons, and Undo is the arrow beside each button`, async ($, on) => {
+  test(`${surface} has no picture buttons, and Undo is the arrow beside each button`, FRAMED, async ($, on) => {
     mock.clock(on)
     world(on)
     const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 120 }, surface })
@@ -566,7 +569,7 @@ for (const surface of ['vscode', 'mobile'] as const) {
 
 const NOTED = '<notes>\n1. A pro would also: test on a phone.\n2. Start from: the source.\n</notes>\n<prompt>\nBuild the page.\n</prompt>'
 
-test('the notes go to the chat and only the prompt goes in the box', async ($, on) => {
+test('the notes go to the chat and only the prompt goes in the box', FRAMED, async ($, on) => {
   mock.clock(on)
   const w = world(on, { answer: () => ({ isAnswered: true, text: NOTED, usage: {} }) })
   const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
@@ -589,7 +592,7 @@ test('a reply without the tags is no prompt, and tags inside a prompt stay', () 
   }
 })
 
-test('one exact model and a reasoning level can be chosen', { options: { model: 'claude-opus-4-8', effort: 'max' } }, async ($, on) => {
+test('one exact model and a reasoning level can be chosen', { options: { frame: true, model: 'claude-opus-4-8', effort: 'max' } }, async ($, on) => {
   mock.clock(on)
   const w = world(on)
   const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
@@ -599,7 +602,7 @@ test('one exact model and a reasoning level can be chosen', { options: { model: 
 })
 
 for (const surface of SURFACES) {
-  test(`${surface}: the arrow folds the bar away and brings it back`, async ($, on) => {
+  test(`${surface}: the arrow folds the bar away and brings it back`, FRAMED, async ($, on) => {
     mock.clock(on)
     world(on)
     const ui = await $.ui.mount(bandOf(surface))
@@ -618,7 +621,7 @@ for (const surface of SURFACES) {
   })
 }
 
-test('the bar stays folded next time, and Side chat goes with it', async ($, on) => {
+test('the bar stays folded next time, and Side chat goes with it', FRAMED, async ($, on) => {
   mock.clock(on)
   world(on, { store: { shut: true } })
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -640,7 +643,7 @@ const started = async ($: any, on: any, over: Partial<World> = {}, surface: (typ
 }
 
 for (const surface of SURFACES) {
-  test(`${surface}: a newer release shows an Update button, and pressing it answers`, async ($, on) => {
+  test(`${surface}: a newer release shows an Update button, and pressing it answers`, FRAMED, async ($, on) => {
     const { w, ui } = await started($, on, { release: 'v0.5.0' }, surface)
     expect((await ui.find({ key: 'update' }))?.text).toContain('Update to 0.5.0')
     await ui.press({ key: 'update' })
@@ -650,7 +653,7 @@ for (const surface of SURFACES) {
   })
 }
 
-test('no Update button when this copy is current, and GitHub is asked once a day', async ($, on) => {
+test('no Update button when this copy is current, and GitHub is asked once a day', FRAMED, async ($, on) => {
   const { w, ui } = await started($, on)
   expect(await ui.find({ key: 'update' })).toBe(undefined)
   expect(w.asked.length).toBe(1)
@@ -659,7 +662,7 @@ test('no Update button when this copy is current, and GitHub is asked once a day
   await ui.unmount()
 })
 
-test('update checks can be turned off', { options: { updates: false } }, async ($, on) => {
+test('update checks can be turned off', { options: { frame: true, updates: false } }, async ($, on) => {
   const { w, ui } = await started($, on, { release: 'v0.5.0' })
   expect(await ui.find({ key: 'update' })).toBe(undefined)
   expect(w.asked.length).toBe(0)
@@ -704,7 +707,7 @@ test('with the frame off the desktop bar draws no row and floats as wide as the 
   await ui.unmount()
 })
 
-test('Undo cannot replace a later edit, and still works when that edit is reverted', async ($, on) => {
+test('Undo cannot replace a later edit, and still works when that edit is reverted', FRAMED, async ($, on) => {
   mock.clock(on)
   const w = world(on)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -720,7 +723,7 @@ test('Undo cannot replace a later edit, and still works when that edit is revert
 })
 
 test('a model with no reasoning levels gets no effort argument from either button',
-  { options: { model: 'claude-haiku-4-5', fixModel: 'claude-haiku-4-5', effort: 'high' } }, async ($, on) => {
+  { options: { frame: true, model: 'claude-haiku-4-5', fixModel: 'claude-haiku-4-5', effort: 'high' } }, async ($, on) => {
     mock.clock(on)
     const w = world(on)
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -750,7 +753,7 @@ test('dragging from Fix to Master or releasing without a press cannot spend a re
   await band?.unmount()
 })
 
-test('Side chat ignores a mouse release that began outside the button', async ($, on) => {
+test('Side chat ignores a mouse release that began outside the button', FRAMED, async ($, on) => {
   mock.clock(on)
   const w = world(on)
   const ui = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
@@ -889,7 +892,7 @@ test('the floating Master button can rewrite and undo after an overload', FLOAT,
   }
   await click('master')
   expect(w.calls.length).toBe(1)
-  expect(w.logs[0]).toContain('529')
+  expect(w.logs.at(-1)).toContain('529')
   expect(w.draft).toBe('make a landing page')
   w.answer = () => ({ isAnswered: true, text: '<prompt>Build my bakery website.</prompt>', usage: {} })
   await clock.advance(1_000) // sooner it would be a double click
@@ -1316,7 +1319,7 @@ describe('the floating bar lays itself out in cells', () => {
   })
 })
 
-test('Fix Text uses the model its own setting names', { options: { fixModel: 'claude-opus-5-6', model: 'claude-fable-5-2' } }, async ($, on) => {
+test('Fix Text uses the model its own setting names', { options: { frame: true, fixModel: 'claude-opus-5-6', model: 'claude-fable-5-2' } }, async ($, on) => {
   mock.clock(on)
   const w = world(on, { draft: 'teh sky is blue', answer: () => ({ isAnswered: true, text: 'the sky is blue', usage: {} }) })
   const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
@@ -1592,4 +1595,18 @@ test('with no look set the frameless bar is dark', FLOAT, async ($, on) => {
   const { ui, bar } = await floated($)
   expect(bar.props.props.tone).toBe('dark')
   await ui.unmount()
+})
+
+test('a fresh install has the bar without a frame, with Model/Effort, and the terminal and VS Code keep their row', async ($, on) => {
+  mock.clock(on)
+  world(on)
+  const { ui, bar } = await floated($)
+  expect(bar.props.props.tone).toBe('dark')
+  expect(bar.props.props.chooser).toBeDefined()
+  await ui.unmount()
+  for (const surface of ['terminal', 'vscode'] as const) {
+    const row = await $.ui.mount(bandOf(surface))
+    expect((await row.findAll({ type: 'Button' })).length).toBeGreaterThan(1)
+    await row.unmount()
+  }
 })

@@ -8,6 +8,9 @@ import { SYSTEM } from '../hooks/master'
 import { pieces, register, rewrite } from '../hooks/register'
 import { check } from '../hooks/update'
 
+// The bar in the app's own frame, which has to be asked for.
+const FRAMED = { options: { frame: true } } as const
+
 const DAY = 86_400_000
 const ROOT = 'C:\\Users\\someone\\.claude\\plugins\\cache\\market\\prompt-bar\\0.9.5'
 const FOLD = '[...Truncated text #1 +0 lines...]'
@@ -21,7 +24,7 @@ type Timer = { at: number; run: Function; every?: number; isDead?: boolean }
 function bar(options: Record<string, unknown> = {}, saved: Record<string, unknown> = {}) {
   const events: Record<string, Function> = {}
   const on = (name: string, ...args: any[]) => { events[args[0]?.component ?? name] = args.at(-1) }
-  register(on as any, { updates: false, ...options } as any)
+  register(on as any, { frame: true, updates: false, ...options } as any)
   const w = {
     now: DAY * 10, draft: 'improve page', store: { 'master.mode': 'standard', ...saved } as Record<string, unknown>,
     calls: [] as any[], signals: [] as (AbortSignal | undefined)[], toasts: [] as string[], logs: [] as string[],
@@ -1663,7 +1666,7 @@ test('a draft that is only a pasted block or a picture is not sent to the model;
 
 // --- In the app's own test kit, with its real clock, box and model call --------------------------------------------
 
-test('in the terminal the working button reads Stop, a second press on it cancels the request, and both buttons work again', async ($, on) => {
+test('in the terminal the working button reads Stop, a second press on it cancels the request, and both buttons work again', FRAMED, async ($, on) => {
   const clock = mock.clock(on)
   const hook = on as any
   const w = { draft: 'improve teh page', toasts: [] as string[], calls: 0, release: [] as ((reply: unknown) => void)[] }
@@ -1714,5 +1717,35 @@ test('the fold arrow goes by what this chat shows, also when another chat has ju
     one.w.store.shut = !isShut // the other chat
     await one.tap('fold')
     expect([isShut, one.w.store.shut]).toEqual([isShut, !isShut])
+  }
+})
+
+// --- The bar without a frame is the one a fresh install has ---------------------------------------------------------
+
+test('only a frame that is asked for gives the framed bar', async () => {
+  for (const [frame, isFloating] of [[undefined, true], [null, true], [false, true], ['false', true], [true, false], ['true', false]] as const) {
+    const { floating } = bar({ frame } as any)
+    expect([frame, (await floating()) !== undefined]).toEqual([frame, isFloating])
+  }
+})
+
+test('the dark bar says once how to make it light, and never to someone who picked a look on the bar, set it to light or has the frame', async () => {
+  const hints = (w: any) => w.logs.filter((line: string) => line.includes('light mode')).length
+  const settled = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+  const first = bar(FLOAT)
+  await first.floating()
+  await first.floating()
+  await settled()
+  expect(hints(first.w)).toBe(1)
+  const next = bar(FLOAT, first.w.store)
+  await next.floating()
+  await settled()
+  expect(hints(next.w)).toBe(0)
+  for (const [options, store] of [[{ frame: false, look: 'light' }, {}], [FLOAT, { look: 'dark' }], [FLOAT, { look: 'light' }], [{ frame: true }, {}]] as const) {
+    const one = bar(options as any, { ...store })
+    await one.above(100, 'desktop')
+    await one.beside()
+    await settled()
+    expect([options, store, hints(one.w)]).toEqual([options, store, 0])
   }
 })

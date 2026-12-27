@@ -2,6 +2,9 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { type News, plan, row, type RowProps, type Shown, STEPS, width } from '../hooks/row'
 
+// The bar in the app's own frame, which has to be asked for.
+const FRAMED = { options: { frame: true } } as const
+
 // The terminal's bar in one row. Seen live in Claude Code 2.1.355: with a long draft the band above the message box is
 // handed `maxRows` 1, and a bar of two rows shows as "↓ 2 more" with no button in sight.
 
@@ -169,7 +172,7 @@ describe('in the app\'s own test kit', () => {
   }
 
   for (const bodyColumns of [25, 35, 55, 75, 95, 115, 195]) {
-    test(`at ${bodyColumns} columns the bar is one row with both buttons and its Undo, and nothing in it wraps`, async ($, on) => {
+    test(`at ${bodyColumns} columns the bar is one row with both buttons and its Undo, and nothing in it wraps`, FRAMED, async ($, on) => {
       mock.clock(on)
       world(on)
       const drawing = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns } })
@@ -184,7 +187,7 @@ describe('in the app\'s own test kit', () => {
     })
   }
 
-  test('with a release out and an Undo lit the row holds, and folding brings the notice in whole', async ($, on) => {
+  test('with a release out and an Undo lit the row holds, and folding brings the notice in whole', FRAMED, async ($, on) => {
     const clock = mock.clock(on)
     const w = world(on, 'v10.10.10')
     await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })

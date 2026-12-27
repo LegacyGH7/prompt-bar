@@ -1,6 +1,6 @@
 {
   "name": "prompt-bar",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "engines": {
     "claude-code": ">=2.1.333"
   },
@@ -14,7 +14,7 @@
     "model": {
       "type": "string",
       "title": "Master prompt model",
-      "description": "The model that rewrites your draft when you press Master prompt. The default is Fable 5.2. Advanced uses it too, unless you give it its own model below. Pick fable, opus, sonnet or haiku to always get the newest version, or a claude- name to stay on that one. With the frame off, what you pick in Model/Effort is used instead, until you change this option.",
+      "description": "The model that rewrites your draft when you press Master prompt. The default is Fable 5.2. Advanced uses it too, unless you give it its own model below. Pick fable, opus, sonnet or haiku to always get the newest version, or a claude- name to stay on that one. In the desktop app (without the frame), what you pick in Model/Effort is used instead, until you change this option.",
       "default": "claude-fable-5-2",
       "options": [
         "fable",
@@ -41,7 +41,7 @@
     "effort": {
       "type": "string",
       "title": "Master prompt reasoning",
-      "description": "How hard that model thinks. Higher is slower and uses more of your limits. A model without reasoning levels ignores it. With the frame off, what you pick in Model/Effort is used instead, until you change this option.",
+      "description": "How hard that model thinks. Higher is slower and uses more of your limits. A model without reasoning levels ignores it. In the desktop app (without the frame), what you pick in Model/Effort is used instead, until you change this option.",
       "default": "medium",
       "options": [
         "low",
@@ -54,7 +54,7 @@
     "advancedModel": {
       "type": "string",
       "title": "Advanced model",
-      "description": "The model for Master prompt's Advanced mode. Pick same to use Master prompt's model. With the frame off, what you pick in Model/Effort is used instead, until you change this option.",
+      "description": "The model for Master prompt's Advanced mode. Pick same to use Master prompt's model. In the desktop app (without the frame), what you pick in Model/Effort is used instead, until you change this option.",
       "default": "same",
       "options": [
         "same",
@@ -82,7 +82,7 @@
     "advancedEffort": {
       "type": "string",
       "title": "Advanced reasoning",
-      "description": "How hard the Advanced model thinks. Pick same to use Master prompt's level. With the frame off, what you pick in Model/Effort is used instead, until you change this option.",
+      "description": "How hard the Advanced model thinks. Pick same to use Master prompt's level. In the desktop app (without the frame), what you pick in Model/Effort is used instead, until you change this option.",
       "default": "same",
       "options": [
         "same",
@@ -96,7 +96,7 @@
     "fixModel": {
       "type": "string",
       "title": "Fix Text model",
-      "description": "The model that corrects your draft when you press Fix Text. The default is Opus 5.6. Sonnet or Haiku uses less of your limits. With the frame off, what you pick in Model/Effort is used instead, until you change this option.",
+      "description": "The model that corrects your draft when you press Fix Text. The default is Opus 5.6. Sonnet or Haiku uses less of your limits. In the desktop app (without the frame), what you pick in Model/Effort is used instead, until you change this option.",
       "default": "claude-opus-5-6",
       "options": [
         "fable",
@@ -129,13 +129,13 @@
     "frame": {
       "type": "boolean",
       "title": "Frame around the bar (desktop app)",
-      "description": "Turn this off and the bar in the desktop app has no frame. It floats above the message box, on the app's page color (see the next option). Chat text passes behind it.",
-      "default": true
+      "description": "Turn this on to put the bar in a frame, like the app's other boxes. The framed bar has no Model/Effort button. It always follows the options here.",
+      "default": false
     },
     "look": {
       "type": "string",
-      "title": "Frameless bar colors (desktop app)",
-      "description": "Only used with the frame off. A plugin can't tell if the app is in dark or light mode, so pick the one you use. If you've already pressed Dark or Light in Model/Effort, this option isn't used any more, so change it there.",
+      "title": "Bar colors (desktop app)",
+      "description": "A plugin can't tell if the app is in dark or light mode, so pick the one you use. If you've already pressed Dark or Light in Model/Effort, this option isn't used any more, so change it there.",
       "default": "dark",
       "options": [
         "dark",

@@ -1202,6 +1202,21 @@ function noteLimits($: EngineInterface, rateLimits: readonly { kind?: string; pe
   note($, 'limits', 'yes')
 }
 
+// Nobody named a look (the option's "dark" is also what it says when nobody set it), and the bar cannot see the app's: in a light app it is a dark strip. So it says once where to
+// change that. It is written down first: where the store takes nothing, it stays quiet instead of saying it every time.
+let isLookTold = false
+async function tellLook($: EngineInterface) {
+  if (isLookTold) return
+  isLookTold = true
+  try {
+    if ((await $.store.get('look.told')) !== undefined) return
+    await $.store.set('look.told', 'yes')
+    $.ui.log('Is your app in light mode? Press Model/Effort on the bar (≡ in a smaller window), then Light. In dark mode the bar already fits. You only see this once.')
+  } catch {
+    // Only a hint: without it the bar works the same.
+  }
+}
+
 // The bar with no frame: what it shows and how wide it is. It stands on the message box's top edge, as wide as
 // the box, with Side chat at its right.
 async function floating($: EngineInterface, room: { maxColumns: number; floatRows?: number; floatColumns: number }, defaults: Defaults, tone: Tone) {
@@ -1300,14 +1315,15 @@ export const register: Register = (on, options) => {
   const fixModel = setting(options.fixModel, 'claude-opus-5-6')
   const effort = setting(options.effort, 'medium') as ModelEffort
   const advanced: Choice = { model: setting(options.advancedModel, SAME), effort: setting(options.advancedEffort, SAME) }
-  // With the frame off, the desktop app's bar leaves the row the app frames and floats above the message box.
-  const isFloating = options.frame === false
+  // The desktop app's bar leaves the row the app frames and floats above the message box, unless the frame is asked for.
+  const isFloating = options.frame !== true && (options.frame as unknown) !== 'true'
   // The app does not say whether it is in its light or its dark look, so the frameless bar is told.
   const tone: Tone = options.look === 'light' ? 'light' : 'dark'
   const defaults: Defaults = { fix: { model: fixModel, effort: 'low' }, master: { model, effort }, advanced }
   // What an earlier registration kept of the store, or knew of a release, is not this one's.
   kept = undefined
   heldUp.clear()
+  isLookTold = false
   saving = Promise.resolve()
   unsaved = undefined
   latest = installedVersion = undefined
@@ -1413,6 +1429,7 @@ export const register: Register = (on, options) => {
       if (bar === undefined || original !== drawing || stand.isDown) return next(e)
       const { Box, Client } = $.ui.resolve(e)
       const { props, wide, beside, hasSide, rows } = bar
+      if (props.tone === 'dark' && !props.isShut && kept !== undefined && kept.look === undefined) void tellLook($)
 
       // What floats from the cell counts from where the cell starts, a little right of the message box: the bar
       // starts its own width to the left of the box's right edge, so its ends stand on the box's own.

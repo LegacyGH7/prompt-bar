@@ -32,7 +32,7 @@ const all = (tree: unknown, out: Node[] = []): Node[] => {
 function bar(options: Record<string, unknown> = {}, saved: Record<string, unknown> = {}, surface = 'desktop') {
   const events: Record<string, Function> = {}
   const on = (name: string, ...args: any[]) => { events[args[0]?.component && name === 'ui.render' ? args[0].component : name] = args.at(-1) }
-  register(on as any, { updates: false, ...options } as any)
+  register(on as any, { frame: true, updates: false, ...options } as any)
   const w = {
     now: DAY, draft: 'improve page', store: saved, columns: 120, floatRows: 14,
     calls: [] as any[], toasts: [] as string[], logs: [] as string[], timers: [] as Timer[],

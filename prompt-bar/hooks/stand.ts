@@ -1,5 +1,5 @@
-// When the app throws the floating bar out, it comes back by itself. The framed bar never stands in for it: someone
-// who turned the frame off does not get it back. No engine calls here.
+// When the app throws the floating bar out, it comes back by itself. The framed bar never stands in for it: the
+// frame is only there for someone who turned it on. No engine calls here.
 //
 // The desktop app runs the floating bar by itself and drops it when it does not answer in time (a busy computer does
 // that: "did not answer a render within 2000ms"). It then draws the spot again and expects something simpler. Handing

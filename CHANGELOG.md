@@ -2,6 +2,17 @@
 
 This list is for the bar in Claude Code. The panel for Codex has its own versions: [prompt-bar-codex/CHANGELOG.md](prompt-bar-codex/CHANGELOG.md).
 
+## 0.9.10
+
+**Changed: the bar in the desktop app**
+- A fresh install now looks like the demo: no frame around the bar, and with the **Model/Effort** button. Until now you had to turn the frame off yourself.
+- If you never changed the `frame` option, your bar changes too. App in light mode? Press **Model/Effort** (**≡** in a smaller window), then **Light**. The bar also tells you this once in the chat.
+- Want the frame back, or do you use the keyboard instead of a mouse? Turn the `frame` option on and start a new chat.
+- The terminal and VS Code look the same as before.
+
+**Better**
+- The GitHub page is a lot shorter. The details moved to the [full guide](prompt-bar/README.md).
+
 ## 0.9.9
 
 Small fixes for Fix Text and Master prompt. Nothing looks different.
