@@ -164,7 +164,7 @@ function show() {
   for (const one of ['standard', 'advanced']) { $(one).setAttribute('aria-pressed', String(mode === one)); $(one).disabled = running !== undefined }
   gate()
 }
-function aside(text) { $('aside').hidden = !text; $('aside').textContent = text ? 'What came back (only to read):\n' + text : '' }
+function aside(text) { $('aside').hidden = !text; $('aside').textContent = text ? 'What came back (not used, just so you can see it):\n' + text : '' }
 let timer, saves = 0
 const keepSoon = () => { clearTimeout(timer); timer = setTimeout(keep, 400) }
 // The app keeps what stands here for the next time. It has a limit, and it can refuse: then that is said.
@@ -246,7 +246,7 @@ async function follow(job, draft, start) {
   }
   aside(got.aside)
   const isMoved = got.text && $('draft').value !== draft
-  say(got.say + (got.how === 'done' ? ` (${(got.ms / 1000).toFixed(1)} s)` : '') + (got.read ? ` It read the last ${got.read === 1 ? 'message' : got.read + ' messages'} of this chat.` : '') + (isMoved ? ' You changed your draft meanwhile: this is for the draft as it was.' : ''))
+  say(got.say + (got.how === 'done' ? ` (${(got.ms / 1000).toFixed(1)} s)` : '') + (got.read ? ` It read the last ${got.read === 1 ? 'message' : got.read + ' messages'} of this chat.` : '') + (isMoved ? ' You changed your draft in the meantime, so this is for the earlier version.' : ''))
   title(document.hasFocus() || got.how === 'stopped' ? '' : 'ready')
   show(); keep(); limits()
   if (got.isChoice && $('models').hidden) $('choose').click()
@@ -262,13 +262,13 @@ addEventListener('pagehide', keep)
 for (const one of ['standard', 'advanced']) $(one).onclick = () => {
   if (running || mode === one) return
   mode = one; isSet = true; show()
-  say(one === 'advanced' ? 'Master prompt now writes a full expert brief. It is more to read, and it takes longer.' : 'Master prompt now writes a short, clear prompt.')
-  tool('bar_set', { mode }).catch(() => say('It works for now, but the choice could not be saved.', true))
+  say(one === 'advanced' ? 'Master prompt now writes a full expert brief. That takes longer and gives you more to read.' : 'Master prompt now writes a short, clear prompt.')
+  tool('bar_set', { mode }).catch(() => say('It works for now, but your choice could not be saved.', true))
 }
 $('reads').onchange = () => {
   const readsChat = $('reads').checked
   isSet = true
-  tool('bar_set', { readsChat }).then(() => say(readsChat ? 'Master prompt may read the last messages of this chat.' : 'Master prompt reads your draft only.'), () => { $('reads').checked = !readsChat; say('The choice could not be saved.', true) })
+  tool('bar_set', { readsChat }).then(() => say(readsChat ? 'Master prompt may read the last messages of this chat.' : 'Master prompt reads your draft only.'), () => { $('reads').checked = !readsChat; say('Could not save that choice.', true) })
 }
 // Ctrl+Enter in the draft asks for the prompt, with Shift for Fix Text, and in the result it puts it in the message box.
 addEventListener('keydown', e => {
@@ -290,12 +290,12 @@ function back(from, to, word) {
   aside(); say(word); show(); keep()
 }
 $('undo').onclick = once(() => back(before, after, 'Undone.'))
-$('redo').onclick = once(() => back(after, before, 'Done again.'))
+$('redo').onclick = once(() => back(after, before, 'Redone.'))
 $('clear').onclick = once(() => { remember(true); $('draft').value = ''; state = { ...NONE }; aside(); say('Cleared. Undo brings it back.'); show(); keep(); $('draft').focus() })
 $('again').onclick = once(() => {
   remember(true)
   $('draft').value = state.result; state = { ...NONE }
-  say('It is your draft now. Undo brings the old one back.'); show(); keep(); $('draft').focus()
+  say('The result is your draft now. Undo brings the old one back.'); show(); keep(); $('draft').focus()
 })
 
 // ---- Out of the panel
@@ -304,14 +304,14 @@ async function copy() {
   $(source()).focus(); $(source()).select()
   try { return document.execCommand('copy') } catch { return false }
 }
-$('copy').onclick = async () => say(await copy() ? 'Copied.' : 'It could not be copied. The text is selected: press Ctrl+C.')
+$('copy').onclick = async () => say(await copy() ? 'Copied.' : 'Could not copy it. The text is selected: press Ctrl+C.')
 let isTwice = false
 async function out(send) {
   gate()
   if ($('put').disabled) return
   const text = $(source()).value, draft = $('draft').value
   // The app adds to what stands in the box: the same text a second time is mostly a slip.
-  if (!send && text === put && !isTwice) { isTwice = true; return say('It was put there already. Press again to add it a second time.') }
+  if (!send && text === put && !isTwice) { isTwice = true; return say('You already put this in the message box. Press again to add it a second time.') }
   isTwice = false
   // An app that does not know "do not send" would send it: then the text is only copied.
   if (!send && !capabilities.experimental?.['openai/message']) return say(await copy() ? 'The app won’t let me put it in the message box. I copied it, so you can paste it there.' : 'The app won’t let me put it in the message box. The text is selected: press Ctrl+C to copy it.', true)
@@ -353,12 +353,12 @@ function choices() {
     const now = info.picks[job], name = document.createElement('span'), model = document.createElement('select'), effort = document.createElement('select')
     name.textContent = NAME[job]
     model.setAttribute('aria-label', `Model for ${NAME[job]}`); effort.setAttribute('aria-label', `Effort for ${NAME[job]}`)
-    if (now.isGone) model.append(option(now.model, `${now.model} (not offered any more)`, true))
+    if (now.isGone) model.append(option(now.model, `${now.model} (no longer available)`, true))
     model.append(...info.models.map(m => option(m.model, m.name, m.model === now.model)))
     effort.append(...(info.models.find(m => m.model === now.model)?.efforts ?? []).map(e => option(e, LEVEL[e] ?? e, e === now.effort)))
     model.onchange = effort.onchange = async () => {
       try { const { model: m, effort: e } = await tool('bar_pick', { job, model: model.value, effort: effort.value }); info.picks[job] = { model: m, effort: e }; say(`${NAME[job]} now uses ${info.models.find(x => x.model === m)?.name ?? m}, ${LEVEL[e] ?? e}.`) }
-      catch { shown = undefined; say('The choice could not be saved.', true) }
+      catch { shown = undefined; say('Could not save that choice.', true) }
       choices()
     }
     return [name, model, effort]

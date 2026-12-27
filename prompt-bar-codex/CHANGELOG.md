@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+**Fixed: Master prompt**
+- A rule that starts with "but not" could get lost without a word. "Alert me when the site fails but not on weekends" now keeps the weekend part.
+- If the "2" in "retry 2 times" or "book 2 double rooms" goes missing, you're told again.
+- A Portuguese sentence about what's broken, like "pq o pagamento nao passa", is no longer added at the end as if it were a rule.
+
+**Better**
+- Clearer messages in the panel.
+
 ## 1.0.0
 
 The first version for Codex. It's a panel beside your chat in the ChatGPT desktop app.

@@ -198,8 +198,18 @@ const LIMITS = /(?:\bleave\b.{1,60}|\bbe left )\b(?:alone|as (?:it )?is|as they 
 // "The buttons don't work" tells what is wrong. It is no order, unless it is "make sure they never stop".
 const TELLS = /(?<!\w)(\w+) (?:still |just |even )?(?:do not|don'?t|never) (?:even |ever )?(?:work|load|show|open|start|save|respond|appear|see|fit|match|update|happen|stop|close|play|connect)s?\b/gi
 const ORDERS = /^(?:please|and|but|so|also|then|just|you|we|if|when|or|now|ok|okay|yes|no|again|too)$/i
-// "It works in chrome but not in safari" tells what is wrong.
-const FACT = /\b(?:works|worked|runs|ran|fails|failed|fail|pass|passes|passed|loads|loaded|builds|opens|crashes|breaks|happens)\b[^.!?;]*$/i
+// "It works in chrome but not in safari" tells what is wrong. Only a plain statement counts: a thing, a verb that tells how it
+// went, and where. "Alert me when the site fails but not on weekends" and "remove the failed uploads but not the pending ones"
+// are orders, and what follows their "but not" is a limit.
+const FACT = /^(?:(?:it|this|that|they|the|my|our|your|his|her|their|everything|these|those)\b.*?|(?:[\w./-]+ ){1,5}?)?(?:(?:works?|worked|fails?|failed|pass|passes|passed|crash|crashes|crashed|breaks|broke|loads|loaded|happens|happened)(?: (?:fine|ok|okay|well|great|perfectly|properly|correctly))?|(?:runs|ran|opens|builds|built) (?:fine|ok|okay|well|great|perfectly|properly|correctly))(?: (?:only|just))?(?: (?:on|in|with|for|from|at|under|locally|here|everywhere|offline|online)\b|\s*,?\s*$)/i
+const DEMANDS = /\b(?:make sure|ensure|should|must|needs? to|has to|have to|want|that|which|who|whoever|whose|whatever|what|so|to|until|unless|when|whenever|if|once|while|after|before|every time|each time|as soon as|in case|add|make|write|create|draft|set up|schedule|need|build (?:me|an?|the|my|our))\b/i
+const ACTS = /^(?:(?:and|or|then|also|now|just|please|pls|but|so|ok|okay|can you|could you)[ ,]+)*(?:alert|notify|warn|ping|call|text|tell|send|show|remove|rename|restart|reboot|retry|re-?run|redo|archive|log|copy|clear|clean|drop|block|ban|stop|start|pause|kill|close|reopen|skip|ignore|print|refund|cancel|approve|reject|report|flag|label|tag|sort|upload|sync|back up|backup|record|save|publish|post|push|pull|run|play|use|put|take|turn|trigger|reply|respond|forward|assign|escalate|roll back|rollback|revert|undo|monitor|watch|track|wipe|purge|reset|repeat|react|page|accept|deny|allow|charge|bill|hold|queue|move|merge|open|load)\b(?! works\b)/i
+/** What stands before "but not on phones" only tells how things are. */
+const isFact = (above        )          => {
+  const parts = above.split(/[,;:]\s+/).map(one => one.trim()).filter(Boolean), last = parts.at(-1)
+
+  return last !== undefined && FACT.test(last) && !DEMANDS.test(above) && !parts.some(one => !/^\w+ works\b/i.test(one) && (ACTS.test(one) || ORDER.test(one)))
+}
 const restricts = (one        )          => {
   const told = /\b(?:make sure|ensure)\b/i.test(one) ? one : one
     .replace(/\b(?:if|when|where|whenever) (?:you|we|they|it|i|this|that|something|any|there|(?:the|an?|my|our|your|some|these|those|most|many|new) \w+)(?: (?:still|just|really|even))? (?:can'?t|cannot|can not|do not|don'?t|never)\b/gi, '')
@@ -257,10 +267,12 @@ const NOTHING = /(?<!\p{L})(?:nichts|keine?[nmrs]?|niemals|nie|nada|nunca|ning[u
 const SUBJECT = /^(?:der|die|das|den|dem|ein|eine|mein|meine|unser|unsere|ich|es|er|wir|man|el|la|los|las|un|una|mi|mis|yo|se|hay|le|les|une|mon|ma|mes|je|il|elle|on|[cç]a|ce|l'|j'|c'|il|lo|gli|io|o|os|as|eu|het|de|een|ik|we|я|он|она|оно|мы|это)(?![\p{L}])|^(?:l|j|c)'/iu
 const MODAL = /(?<!\p{L})(?:darf|d[uü]rfen|soll|sollen|sollte|muss|m[uü]ssen|bitte|will|m[oö]chte|debe|deben|deber[ií]a|puede|tiene que|tienen que|hay que|quiero|necesito|doit|doivent|faut|peut|devrait|veux|voudrais|deve|devono|devem|quero|voglio|moet|moeten|mag|wil|должн[аоы]?|нельзя|нужно|можно|хочу)(?!\p{L})/iu
 const FAILS = /(?<!\p{L})(?:tiene|tienen|hay|muestra|dura|hat|haben|zeigt|dauert|affiche|affichent|dure|a|ont) (?:solo|s[oó]lo|solamente|como (?:m[aá]ximo|mucho)|nur|h[oö]chstens|maximal|seulement|au (?:plus|maximum))(?!\p{L})|(?<!\p{L})(?:no|ne|n'|nicht) ?(?:me |se |le |lo )?(?:funciona|funcionan|carga|cargan|abre|abren|aparece|sale|responde|va|van|s[eé]|hay|tiene|tienen|tenemos|tengo|puedo|entiendo|tengo|es|est[aá]|son|marche|marchent|fonctionne|charge|arrive|comprends|sais|est|va)(?!\p{L})|(?<!\p{L})(?:solo|s[oó]lo|solamente|nur|seulement) (?:falla|funciona|pasa|ocurre|aparece|sale|carga|se|si|cuando|wenn|bei|quand|si)(?!\p{L})/iu
+// The same in Portuguese, often typed without its accents. "Nao passa" and "nao abre" also order, so those need the thing in front.
+const FALHA = /(?<!\p{L})n[aã]o (?:me |se )?(?:funciona|funcionam|funcionou|aparece|aparecem|sei|sabia|tenho|temos|consigo|conseguimos|entendo|entendi)(?!\p{L})|^(?!(?:favor|ent[aã]o|tamb[eé]m|agora|porque|pero|para)\b)\p{L}{4,} n[aã]o (?:recebe|recebem|abre|abrem|carrega|carregam|responde|respondem|passa(?! d[eo])|passam)(?!\p{L})/iu
 // "لا يعمل" is "does not work" and "لا تغير" is "do not change", but "الصورة لا تظهر" is "the picture does not show".
 const ARABIC_ORDER = /(?<!\p{L})[وف]?(?:لا|ما) ?ت\p{L}|(?<!\p{L})[وف]?(?:بدون|دون|ممنوع|يجب|لازم|مش|مو|بلاش)(?!\p{L})/u
 // A question for the reason tells how things are: "Warum gibt es maximal 5 Einträge?"
-const WHY = /^(?:warum|wieso|weshalb|por qu[eé]|pourquoi|perch[eé]|почему|لماذا|ليس|ليست|لست|لا يوجد|لا توجد|عندي|عندنا|لدي|لدينا|هناك|يوجد)(?!\p{L})/iu
+const WHY = /^(?:warum|wieso|weshalb|por qu[eé]|(?:porque|pq)(?=.* n[aã]o (?:me |se )?(?:funciona|aparece|abre|carrega|responde|recebe|passa(?! d[eo])))|pourquoi|perch[eé]|почему|لماذا|ليس|ليست|لست|لا يوجد|لا توجد|عندي|عندنا|لدي|لدينا|هناك|يوجد)(?!\p{L})/iu
 function tells(one        )          {
   if (WHY.test(one.trim())) return true
   // "Not over 100" is a limit in Arabic too, although it is worded as a statement.
@@ -268,7 +280,7 @@ function tells(one        )          {
   if (/\p{Script=Arabic}/u.test(one)) return /(?<!\p{L})(?:لا|ما) ت(?:عمل|ظهر|فتح|شتغل|حم[ّ]?ل|ستجيب|حفظ|نتهي|بدأ|توقف)(?!\p{L})/u.test(one) || !ARABIC_ORDER.test(one) && (/(?<!\p{L})[وف]?(?:لا|ما|لم) ?[يأن]\p{L}|(?<!\p{L})[وف]?لم(?!\p{L})/u.test(one) || /^(?:ال|هذا|هذه|[يت]\p{L}{3,} ال)/u.test(one.trim()))
 
   // "Das Logo nicht anfassen" is an order: the verb stands at the end as it is in a dictionary.
-  return FAILS.test(one) || (SUBJECT.test(one.trim()) && !MODAL.test(one) && !(/^(?:der|die|das|den|dem)\b(?:.*\bnicht \p{L}+en|(?!.*(?<!\p{L})(?:sich|kann|können|ich|wir|man|du|ist|sind|war|waren|wirkt|lässt|lassen|wollen|möchten|modern|gestern)(?!\p{L})).*\bnicht \p{L}+(?:ern|eln))\W*$/iu.test(one.trim())))
+  return FAILS.test(one) || FALHA.test(one.trim()) || (SUBJECT.test(one.trim()) && !MODAL.test(one) && !(/^(?:der|die|das|den|dem)\b(?:.*\bnicht \p{L}+en|(?!.*(?<!\p{L})(?:sich|kann|können|ich|wir|man|du|ist|sind|war|waren|wirkt|lässt|lassen|wollen|möchten|modern|gestern)(?!\p{L})).*\bnicht \p{L}+(?:ern|eln))\W*$/iu.test(one.trim())))
 }
 
 const SMALL = new Set(('this that with from into your they them then than when what have just also until without never dont don only please before anything everything nothing the and not for any all are was you its can cannot must has had but want ask ' +
@@ -549,7 +561,7 @@ function limits(sentence        , isEnglishDraft = true)          {
     const above = at <= 600 ? sentence.slice(0, at) : `${sentence.slice(0, 300)} ${sentence.slice(at - 300, at)}`
     if (TOPS.test(clause) && figures(above).length > 0) return kindOf(clause, above)
     if (isAbroad && tells(clause)) return undefined
-    if (/^but not\b/i.test(clause) && FACT.test(above) && !/\b(?:make sure|ensure|should|must|needs? to|has to|have to|want|that|which|so|to|until|add|make|write|create|draft|set up|schedule|need|build (?:me|an?|the|my|our))\b/i.test(above)) return undefined
+    if (/^but not\b/i.test(clause) && isFact(above)) return undefined
     if (!isAbroad && restricts(clause)) return ONCE.test(clause) && stems(clause).length === 0 ? kindOf(clause, above) ?? HARD : HARD
     if (!isEnglish && !tells(clause) && (refusals(isAbroad ? clause : clause.replace(ENGLISH_NO, ' ')) > 0 || ABROAD.test(clause) || ASKED.test(clause) || RESTRICTS.test(clause) || (LEAVES.test(clause) && !HAPPENS.test(clause)) || /^\p{L}+ nichts(?!\p{L})/iu.test(clause) || (NICHTS.test(clause) && !HAPPENS.test(clause)) || /(?<!\p{L})n'\p{L}+ (?:pas|rien|jamais|aucune?|plus)(?!\p{L})/iu.test(clause))) return { numbers: ABROAD.test(clause) ? figures(clause) : [], isPlain: ABROAD.test(clause) }
 

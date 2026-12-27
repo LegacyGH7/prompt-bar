@@ -8,8 +8,8 @@ const WRONG = {
   longer: 'It added words of its own', talks: 'It added words of its own', added: 'It added words of its own',
   shorter: 'It left part of your draft out', dropped: 'It left part of your draft out', translated: 'It came back in another language',
   allows: 'It lost a "no" or a "don\'t"', forbids: 'It added a "no" or a "don\'t" that you did not write',
-  swapped: 'It put another word or number in place of one that matters', weakened: 'It lost or added a word like "only", "must" or "maybe"',
-  unasked: 'It made an order of a question, or a question of an order', respelled: 'It changed a spelling that was right', shuffled: 'It changed the order of things',
+  swapped: 'It changed or swapped a word or number that matters', weakened: 'It lost or added a word like "only", "must" or "maybe"',
+  unasked: 'It turned a question into a request, or a request into a question', respelled: 'It changed a spelling that was right', shuffled: 'It changed the order of things',
 }
 const head = (text, most) => text.length <= most ? text : text.slice(0, most).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…'
 const FENCE = /^(?:```|~~~)/
@@ -52,7 +52,7 @@ export async function work({ job, draft, isForced = false, recent = async () => 
     const part = lostSkill(draft, text) ?? lost(draft, text), wrong = part === undefined ? changed(draft, text) : undefined
     if (part !== undefined || wrong !== undefined) return { how: 'doubt', text, say: 'Compare it with your draft first.', check: `${part === undefined ? WRONG[wrong] ?? 'It changed what you asked for' : `It changed ${quoted(part)}`}. Check that before you use it.` }
     if (text === draft.trim()) return { how: 'none', say: 'Nothing to fix.' }
-    return { how: 'done', text, say: 'Text fixed.', ...(slips(draft, text) > 0 && { check: 'It took a "no" for a slip of another word. Check that before you use it.' }) }
+    return { how: 'done', text, say: 'Text fixed.', ...(slips(draft, text) > 0 && { check: 'It treated a "no" as a typo. Check that before you use it.' }) }
   }
 
   if (isCut(reply)) return { how: 'none', aside: reply.trim(), say: 'It came back incomplete, so it is not used. Your draft is unchanged. Press it again.', isAgain: true }
@@ -70,5 +70,5 @@ export async function work({ job, draft, isForced = false, recent = async () => 
   if (same(text, draft)) return isForced ? nothing : { how: 'none', say: 'It came back the same as your draft. Press it again to rewrite it anyway.', isAgain: true }
   const absent = lostSkill(draft, text) ?? lost(uncountedDraft(uncoded(draft, text), text), text, true)
   // The Advanced brief stands by itself: it is asked for no notes, and shows none.
-  return { how: 'done', text, ...(job === 'master' && { notes: renumbered(notes) }), say: 'Your prompt is ready. Read it first.', ...(absent !== undefined && { check: `It does not say ${quoted(absent)}, which stands in your draft. Add it if you need it.` }) }
+  return { how: 'done', text, ...(job === 'master' && { notes: renumbered(notes) }), say: 'Your prompt is ready. Read it first.', ...(absent !== undefined && { check: `Your draft has ${quoted(absent)}, but this prompt leaves it out or has it fewer times. Add it if you need it.` }) }
 }
