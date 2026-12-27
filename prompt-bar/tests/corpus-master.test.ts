@@ -128,7 +128,7 @@ test('corpus: a whole reply is never thrown out as incomplete or unusable', () =
   const wrong = new Map<string, string>()
   for (const { reply, landed } of rewrites) {
     if (landed.way === 'incomplete') wrong.set(reply.id, 'read as incomplete: "It came back incomplete, so your draft was left as it is."')
-    else if (landed.way === 'unusable') wrong.set(reply.id, 'emptied by clean(): "It came back in a form that cannot go in the box"')
+    else if (landed.way === 'unusable') wrong.set(reply.id, 'emptied by clean(): "It came back in a form that cannot be put in the prompt box"')
     else if (landed.way === 'same') wrong.set(reply.id, 'read as the same as the draft')
   }
   settle('thrown-out', rewrites.length, wrong)

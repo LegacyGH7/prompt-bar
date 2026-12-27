@@ -94,7 +94,7 @@ test('overlapping checks share one anonymous request and cache only a valid rele
   expect(await Promise.all([check(w.$), check(w.$)])).toEqual(['0.5.0', '0.5.0'])
   w.state.now += DAY - 1
   expect(await check(w.$)).toBe('0.5.0')
-  expect(w.requests).toEqual([['https://api.github.com/repos/LegacyGH7/claude-prompt-bar/releases/latest',
+  expect(w.requests).toEqual([['https://api.github.com/repos/LegacyGH7/prompt-bar/releases/latest',
     { headers: { 'user-agent': 'prompt-bar' }, timeoutMs: 10_000 }]])
   expect(w.reads).toEqual([CACHE + '/.claude-plugin/plugin.json', CACHE + '/.claude-plugin/plugin.json'])
   w.state.now++

@@ -159,7 +159,7 @@ const SHORT: readonly (readonly [RegExp, RegExp])[] = [
 ]
 
 // "no" in the languages people write drafts in: a tidied draft that lost its "don't" would order the opposite.
-const NO = /(?<!\p{L})(?:not|never|without|cannot|neither|nor|no|none|nobody|nothing|avoid|(?:do|does|did|is|are|was|were|wo|ca|could|should|would|must|has|have|had|ai)n'?t|[وف]?(?:لا|لن|لم|بدون|ليس|مش|مو|موب|بلاش|ما(?=\s+ت)|ما?ت\p{L}+ش)|ma ?t[\w']+sh|mi?sh|mesh(?=[ \t]+[ei]l\b)|balash|niet|geen|nicht|kein\p{L}*|niemals|nie|ohne|pas|jamais|sans|aucune?|nunca|jamás|sin|não|nem|sem|non|senza|не|нет|без|никогда|değil|asla|olmadan|नहीं|मत)(?!\p{L})(?:[ \t]+\p{L}+)?|不|别|別|没|勿|ない|ません|지\s?마|지\s?말|않/gu
+const NO = /(?<!\p{L})(?:not|never|without|cannot|neither|nor|no|none|nobody|nothing|avoid|(?:do|does|did|is|are|was|were|wo|ca|could|should|would|must|has|have|had|ai)n'?t|[وف]?(?:لا|لن|لم|بدون|ليس|مش|مو|موب|بلاش|ما(?=\s+ت)|ما?ت\p{L}+ش)|ma ?t[\w']+sh|mi?sh|mesh(?=[ \t]+[ei]l\b)|balash|niet|geen|nicht|kein\p{L}*|niemals|nie|ohne|pas|jamais|sans|aucune?|nunca|jam[aá]s|sin|n[aã]o|nem|sem|non|senza|не|нет|без|никогда|değil|asla|olmadan|नहीं|मत)(?!\p{L})(?:[ \t]+\p{L}+)?|不|别|別|没|勿|ない|ません|지\s?마|지\s?말|않/gu
 const says = (text: string) => straight(text).toLowerCase().replace(/\bno(?:[,.! ]+no)+\b/g, 'no').replace(/(\p{L})不\1/gu, '$1').match(NO) ?? []
 
 /** How many times a text says no. */
@@ -412,6 +412,18 @@ function recounted(before: string, after: string): string | undefined {
 // to stand where only the word fits: "2 minutes before" and "a table for 4 people" are amounts.
 const AS_WORD = /^[ \t]+(?:the|an?|my|your|our|his|her|their|me|u|you|him|us|them|it|this|that|be|do|see|get|go|have|know|talk|now|sure|real|free|ever)\b/i
 
+// Words that say "2" without the figure ("two" itself is counted with the numbers). "Double" and "duplicate" are not among them: "double check" and "no duplicates" count nothing.
+const PAIRED = /(?<!\p{L})(?:both|pair of|dos|ambos|ambas|dois|duas|zwei|beide\p{L}?|deux|مرتين|مرتان|كلا|زرين|الزرين)((?:[ \t]+[^\s.,;:!?]+){1,3})/giu
+// "2x" and "2 times" themselves.
+const TWICE = /(?<!\p{L})(?:twice|dos veces|el doble|em dobro|duas vezes|zweimal|deux fois|مرتين|مرتان)(?!\p{L})/giu
+const unaccented = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** "Butons" and "buttons", "pics" and "pictures", but not "columns" and "colors". */
+function isSameThing(a: string, b: string): boolean {
+  const [one, other] = [a, b].map(word => word.length > 3 ? word.replace(/(?:s|n)$/, '') : word) as [string, string]
+
+  return one.length >= 3 && other.length >= 3 && (one.startsWith(other) || other.startsWith(one) || (one.length >= 5 && apart(one, other, 1) <= 1))
+}
+
 /** The first number, minus sign or currency of the draft that is not in the tidied text. */
 function miscounted(before: string, after: string, isReworded: boolean): string | undefined {
   // Numbering is the list's own, in the draft ("1) this 2) that") and in the tidied text.
@@ -424,7 +436,9 @@ function miscounted(before: string, after: string, isReworded: boolean): string 
   // ".5" is 0.5.
   const whole = (s: string) => s.replace(/(?<![\p{Nd}\p{L}.])\.(?=\p{Nd})/gu, '0.')
   // "The 2nd one" may come back as "the second one". A "first" the person typed asks for no number.
-  const answer = whole(after.replace(/^[ \t]*\d+[.)][ \t]+/gm, ''))
+  // An amount as the person typed it, by its figure: "5k" is what is named when a 5000 is gone.
+  const typed = new Map<string, string>()
+  let answer = whole(after.replace(/^[ \t]*\d+[.)][ \t]+/gm, ''))
     .replace(new RegExp(`\\b(?:${PLACES.join('|')})\\b`, 'gi'), one => `${PLACES.indexOf(one.toLowerCase()) + 1}th`)
   // "2" for "to" and "4" for "for" are gone when the tidied text gained that word, one for one.
   const gained = (word: RegExp) => count(answer, word) - count(before, word)
@@ -435,6 +449,29 @@ function miscounted(before: string, after: string, isReworded: boolean): string 
     .replace(/(?<=!)1+(?![\p{Nd}\p{L}])/gu, '')
     // "I have 2 questions" above a list of two.
     .replace(/(?<![\p{L}\p{Nd}.,])(\d{1,2})(?=[ \t]+(?:questions|things|requests|items|points|issues|problems|tasks|bugs|ideas|changes|steps|asks)\b)/giu, (one, total: string) => lines > 1 && Number.parseInt(total, 10) === lines ? '' : one)
+  if (isReworded) {
+    // "Sent 2x" may come back as "twice", and "the 2 buttons" as "both buttons", also where the draft says "both" itself.
+    const [, ...things] = /(?<![\p{L}\p{Nd}.,:$#-])2[ \t]+(\p{L}{3,})(?:[ \t]+(\p{L}{4,}))?/iu.exec(unaccented(asked)) ?? []
+    const pairs = things.length === 0 ? [] : [...unaccented(answer).matchAll(PAIRED)].flatMap(found => found[1]!.trim().split(/[ \t]+/))
+    const isNamed = things.some(thing => thing && pairs.some(word => isSameThing(thing, word)))
+    if (isNamed) asked = asked.replace(/(?<![\p{L}\p{Nd}.,:$#-])2(?=[ \t]+\p{L}{3})/iu, '')
+    if (count(answer, TWICE) > count(before, TWICE)) asked = asked.replace(/(?<![\p{L}\p{Nd}.,:$#-])2(?=[ \t]?(?:x|times|mal|fois|veces|vezes)\b)/iu, '')
+    // "650 mil", "1.5k" and "18 million" may come back written out. Both texts then get the plain figure, so that each one is
+    // still counted, and a minus still stands in front of it.
+    const AMOUNT = /(?<![\p{L}\p{Nd}.,])(\p{Nd}{1,3}(?:[.,]\p{Nd}{1,2})?)[ \t]?(k|mil|thousand|tausend|mille|mil(?:l|li|h)[oóõã]\p{L}*|mio)(?!\p{L})/giu
+    const figureOf = (some: string, size: string) => String(Math.round(Number(some.replace(',', '.')) * (/^mi(?:o|l[lh])/i.test(size) && !/^mille$/i.test(size) ? 1e6 : 1e3)))
+    const figures = new Set([...asked.matchAll(AMOUNT)].map(found => figureOf(found[1]!, found[2]!)))
+    for (const figure of figures) {
+      const grouped = new RegExp(`(?<![\\p{Nd}.,])${figure.replace(/\B(?=(?:\d{3})+$)/g, '[., ’\'\u00a0\u202f]?')}(?!\\p{Nd}|[.,]\\p{Nd})`, 'gu')
+      if (!grouped.test(answer)) { figures.delete(figure); continue }
+      answer = answer.replace(grouped, figure)
+      asked = asked.replace(grouped, figure)
+      const short = [...asked.matchAll(AMOUNT)].find(found => figureOf(found[1]!, found[2]!) === figure)
+      if (short) typed.set(figure, short[0])
+    }
+    const asFigure = (one: string, some: string, size: string) => figures.has(figureOf(some, size)) ? figureOf(some, size) : one
+    if (figures.size > 0) [asked, answer] = [asked.replace(AMOUNT, asFigure), answer.replace(AMOUNT, asFigure)]
+  }
   // Two or more lines that start "-2 buttons" are a list with dashes, not numbers below zero.
   if (count(asked, /^[ \t]*[-−](?=\p{Nd})/gmu) > 1) asked = asked.replace(/^([ \t]*)[-−](?=\p{Nd})/gmu, '$1')
   // "5.30" may come back as the time "5:30".
@@ -446,7 +483,9 @@ function miscounted(before: string, after: string, isReworded: boolean): string 
   const numbers = (read: (s: string) => string) => missing(read(asked).match(NUMBERS) ?? [], [...(read(answer).match(NUMBERS) ?? []), ...spelled, ...times])
   const money = answer.replace(/\bdollars?\b/gi, '$').replace(/\beuros?\b/gi, '€').replace(/\bpounds?\b/gi, '£')
 
-  return (numbers(s => s) === undefined ? undefined : numbers(ungrouped)) ??
+  const gone = numbers(s => s) === undefined ? undefined : numbers(ungrouped)
+
+  return (gone === undefined ? undefined : typed.get(gone) ?? gone) ??
     missing(asked.match(SIGNS)?.map(() => '-') ?? [], answer.match(SIGNS)?.map(() => '-') ?? []) ??
     missing(asked.match(/\p{Sc}/gu) ?? [], money.match(/\p{Sc}/gu) ?? [])
 }
@@ -586,6 +625,17 @@ function expanded(draft: string, text: string): Set<string> {
   return out
 }
 
+/** "Right" of the draft is gone, and "write" stands in its place: beside the same word. */
+function isWritten(draft: string, text: string): boolean {
+  if (!/\bright(?:s|ing)?\b/i.test(draft) || !/\b(?:writ(?:e|es|ing|ten)|wrote)\b/i.test(text)) return false
+  const [was, now] = [words(draft, 1), words(text, 1)]
+  const [isRight, isWrite] = [(word: string) => /^right(?:s|ing)?$/.test(word), (word: string) => /^(?:writ(?:e|es|ing|ten)|wrote)$/.test(word)]
+  if (now.filter(isRight).length >= was.filter(isRight).length) return false
+  const same = (a?: string, b?: string) => a !== undefined && b !== undefined && (a === b || (a.length >= 4 && b.length >= 4 && alike(a, b)))
+
+  return was.some((word, i) => isRight(word) && now.some((other, j) => isWrite(other) && (same(was[i - 1], now[j - 1]) || same(was[i + 1], now[j + 1]))))
+}
+
 /** Words that are not the draft's: an answer, a chat, a remark about the draft, or a request nobody made. */
 export function added(draft: string, text: string): boolean {
   if ((text.match(UNSPACED)?.length ?? 0) > text.length / 3) return false
@@ -593,6 +643,8 @@ export function added(draft: string, text: string): boolean {
   const made = strangers(content(text), every(draft), alike)
   if (made.size === 0) return false
   for (const word of expanded(draft, text)) made.delete(word)
+  // "i didnt right that": the one slip whose repair starts with another letter.
+  if (isWritten(draft, text)) for (const word of ['write', 'writes', 'writing', 'wrote', 'written']) made.delete(word)
   if (made.size === 0) return false
   // In a short text one word is enough: "The capital of France is Paris.", "Yes, do it now and push it." A word that a
   // slip hid from alike() has a word beside it that is gone and starts with the same letter: "brite" and "bright".

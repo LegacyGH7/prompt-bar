@@ -1,7 +1,7 @@
 // Release checks are advisory. Only an explicit press may run Claude's plugin commands.
 import type { EngineInterface, RenderSurface } from 'claude-code'
 
-const REPO = 'LegacyGH7/claude-prompt-bar'
+const REPO = 'LegacyGH7/prompt-bar'
 const LATEST = 'https://api.github.com/repos/' + REPO + '/releases/latest'
 const DAY = 24 * 60 * 60_000
 

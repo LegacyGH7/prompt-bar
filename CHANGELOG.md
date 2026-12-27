@@ -2,6 +2,23 @@
 
 This list is for the bar in Claude Code. The panel for Codex has its own versions: [prompt-bar-codex/CHANGELOG.md](prompt-bar-codex/CHANGELOG.md).
 
+## 0.9.9
+
+Small fixes for Fix Text and Master prompt. Nothing looks different.
+
+**Fixed: Master prompt**
+- Fewer false warnings about a missing number. "Sent 2x" can become "twice", "the 2 buttons" can become "both buttons", and "1.5k" can be written out as "1,500".
+- "It works in chrome but not in safari" tells what's wrong. It isn't a rule, so it no longer gets added at the end of the prompt.
+- Spanish and Portuguese rules typed without the accent, like "jamas borres mis archivos" or "nao apague meus arquivos", now get added back too if the rewrite forgets them.
+
+**Fixed: Fix Text**
+- "I didnt right that" can be fixed to "I didn't write that".
+- It notices when a "jamas" or "nao" typed without the accent goes missing.
+
+**Better**
+- Clearer messages and option texts.
+- The bar now looks for updates at the project's new address, `LegacyGH7/prompt-bar`. The old address still leads there, so you don't have to change anything.
+
 ## 0.9.8
 
 Small fixes. Nothing looks different.

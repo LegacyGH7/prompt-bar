@@ -1003,7 +1003,7 @@ test('a computer that stays busy never shows the framed bar: the frameless one i
       expect(await h.render(90)).toEqual([false, true])
     }
     // Said once, not at every fault.
-    expect(h.logs.filter(line => line.startsWith('The app keeps dropping the bar')).length).toBe(1)
+    expect(h.logs.filter(line => line.startsWith('The app keeps closing the bar')).length).toBe(1)
   } finally {
     rose()
     stand.faults = 0

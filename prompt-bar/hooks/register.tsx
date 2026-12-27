@@ -315,9 +315,9 @@ const WRONG: Readonly<Record<Change, string>> = {
   translated: 'It came back in another language',
   allows: 'It lost a "no" or a "don\'t"',
   forbids: 'It added a "no" or a "don\'t" that you did not write',
-  swapped: 'It put another word or number in place of one that matters',
+  swapped: 'It changed or swapped a word or number that matters',
   weakened: 'It lost or added a word like "only", "must" or "maybe"',
-  unasked: 'It made an order of a question, or a question of an order',
+  unasked: 'It turned a question into a request, or a request into a question',
   respelled: 'It changed a spelling that was right',
   shuffled: 'It changed the order of things',
 }
@@ -618,7 +618,7 @@ export async function rewrite($: EngineInterface, surface: RenderSurface, job: J
         if (job === 'master') declined[mode] = draft
         const got = shorten(prompt, 8000)
         if (got === '') failed(`${name} came back empty. Your draft is unchanged. Press it again.`)
-        else show($, surface, name, 'It came back in a form that cannot go in the box, so your draft was left as it is.', got)
+        else show($, surface, name, 'It came back in a form that cannot be put in the prompt box, so your draft was left as it is.', got)
         return
       }
       if (job === 'fix') {
@@ -648,7 +648,7 @@ export async function rewrite($: EngineInterface, surface: RenderSurface, job: J
     // The text may still land: then Undo has to know the draft.
     if (put.how === 'unsure') remember({ ...made, result: text })
     if (put.how !== 'done') {
-      show($, surface, name, put.how === 'changed' ? 'You changed the draft meanwhile, so it was left alone.' : 'The prompt box did not take it.', text, { job, mode, model, effort: effort ?? '' })
+      show($, surface, name, put.how === 'changed' ? `You edited the draft while ${name} was working, so your draft was left alone.` : 'Could not put it in the prompt box.', text, { job, mode, model, effort: effort ?? '' })
       return
     }
     isIn = true
@@ -660,8 +660,8 @@ export async function rewrite($: EngineInterface, surface: RenderSurface, job: J
     const unread = isPartlyRead ? ' The pasted block was not read: it stays as it is.' : ''
     // A "no" typed for "now" is mended like any slip, and where it was no slip the text now says the opposite: said.
     const isSlip = job === 'fix' && slips(draft, text) > 0
-    const doubt = isSlip ? ' It took a "no" for a slip of another word: check that.' : ''
-    const word = job === 'fix' ? `${again === undefined ? 'Text fixed.' : 'Text fixed again, the same as before.'}${doubt}${unread} Read it, then send.` : `${name} is in the box${absent === undefined ? '' : `, but without ${quoted(absent)}`}.${unread} Read it, then send.`
+    const doubt = isSlip ? ' It treated a "no" as a typo: check that.' : ''
+    const word = job === 'fix' ? `${again === undefined ? 'Text fixed.' : 'Text fixed again, the same as before.'}${doubt}${unread} Read it, then send.` : `${name} is in the box${absent === undefined ? '' : `, but ${quoted(absent)} is missing or comes up less often than in your draft`}.${unread} Read it, then send.`
     $.ui.toast(word, absent === undefined && !isPartlyRead && !isSlip ? undefined : { timeoutMs: 10_000 })
     // Here the text in the box may be wrong, and a notice is gone in ten seconds: it stays in the chat too.
     if (absent !== undefined || isSlip) $.ui.log(word)
@@ -722,7 +722,7 @@ async function use($: EngineInterface, surface: RenderSurface, job: Job) {
     // The box refused: the press asked for the text, so it goes where a paste finds it.
     const copied = await $.ui.copy({ text: one.text, surface }).catch(() => undefined)
     if (started !== turn || held !== one) return
-    $.ui.toast(copied?.isCopied ? 'The prompt box did not take it, so the rewrite is on your clipboard: paste it.' : 'The prompt box did not take it. The rewrite is still in the chat.', { timeoutMs: 8000 })
+    $.ui.toast(copied?.isCopied ? 'Could not put it in the prompt box, so the rewrite is on your clipboard: paste it.' : 'Could not put it in the prompt box. The rewrite is still in the chat.', { timeoutMs: 8000 })
   }
   $.ui.invalidate('ui.render')
 }
@@ -743,7 +743,7 @@ async function setMode($: EngineInterface, mode: Mode) {
     if (unsaved === mode) unsaved = undefined
     $.ui.invalidate('ui.render')
   } catch {
-    if (unsaved === mode) $.ui.toast(`Could not save the choice, so ${TITLE[mode]} counts for this chat only.`)
+    if (unsaved === mode) $.ui.toast(`Could not save the choice, so ${TITLE[mode]} is on for this chat only.`)
   }
 }
 
@@ -861,7 +861,7 @@ async function back($: EngineInterface, job: Job, isAgain = false): Promise<void
   if (run !== undefined) return
   if (last?.job !== job) {
     // A press that does nothing looks broken. After a step back by this same press there is nothing to add.
-    if (!isAgain) $.ui.toast(last !== undefined && replaced.some(one => one.job === job) ? `Undo ${nameOf(last)} first: it came after.` : 'Nothing to undo.')
+    if (!isAgain) $.ui.toast(last !== undefined && replaced.some(one => one.job === job) ? `Undo ${nameOf(last)} first. That was the newer change.` : 'Nothing to undo.')
     return
   }
   const current = (await $.prompt.read()).text
@@ -890,8 +890,8 @@ async function back($: EngineInterface, job: Job, isAgain = false): Promise<void
     if (replaced[replaced.length - 1] === last) replaced.pop()
     settle($, `undo-${job}`)
     if (last.job === 'fix') undone = { draft: last.draft, result: last.sent, model: last.model, effort: last.effort }
-  } else if (put.how === 'changed') $.ui.toast('The text changed meanwhile, so Undo left it alone.')
-  else if (put.how !== 'busy') $.ui.toast('The prompt box did not take your draft back. Try again.')
+  } else if (put.how === 'changed') $.ui.toast('The text has changed since, so Undo left it alone.')
+  else if (put.how !== 'busy') $.ui.toast('Could not put your draft back in the prompt box. Try again.')
   $.ui.invalidate('ui.render')
 }
 
@@ -900,7 +900,7 @@ async function side($: EngineInterface) {
   const busy = run
   if (busy !== undefined) {
     // Changing the box now would keep the rewrite out of it.
-    $.ui.toast(`${nameOf(busy)} is still working. ${SIDE_KEY} opens a side chat meanwhile.`)
+    $.ui.toast(`${nameOf(busy)} is still working. ${SIDE_KEY} opens a side chat while you wait.`)
     return
   }
   // A press that arrives while another is still writing is the same double click.
@@ -922,7 +922,7 @@ async function side($: EngineInterface) {
     const text = isAside ? draft.replace(/^\s*\/btw\s?/i, '') : `/btw ${draft}`
     const put = await replaceCurrent($, started, draft, text)
     if (started !== turn || put.how === 'busy') return
-    if (put.how !== 'done') $.ui.toast(`The prompt box did not take it. ${SIDE_KEY} opens a side chat too.`)
+    if (put.how !== 'done') $.ui.toast(`Could not put it in the prompt box. ${SIDE_KEY} opens a side chat too.`)
     else if (isAside) {
       asideAt = undefined
       // Said, so that the last word on screen is never "Enter opens a side chat" when it no longer does.
@@ -1342,7 +1342,7 @@ export const register: Register = (on, options) => {
       drawing++
       opened = undefined
       // Said once: a bar that never comes back needs another way.
-      if (stand.faults === 10) $.ui.log('The app keeps dropping the bar without a frame. It is tried again every half minute. If it stays away, turn the frame option on in the plugin settings and start a new chat.')
+      if (stand.faults === 10) $.ui.log('The app keeps closing the bar without a frame. The bar tries again every half minute. If it does not come back, turn the frame on in the plugin settings and start a new chat.')
       const owner = session
       recovery = $.clock.after(pause, () => {
         if (owner !== session) return

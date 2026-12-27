@@ -275,7 +275,7 @@ test('a rewrite that finishes after the person edited the draft never goes over 
   slow.release()
   await first
   expect(w.draft).toBe('improve page, and the footer too')
-  expect(w.toasts.at(-1)).toBe('You changed the draft meanwhile, so it was left alone. The new text is in the chat.')
+  expect(w.toasts.at(-1)).toBe('You edited the draft while Master prompt was working, so your draft was left alone. The new text is in the chat.')
   expect(w.logs.join('\n')).toContain(good.text)
 })
 
@@ -452,17 +452,17 @@ test('Fix Text says why it left the draft alone, and points at a "no" it took fo
   // What the newer checks find has words of its own as well.
   for (const [draft, text, kind, why] of [
     ['make sure teh menu runs on phones', 'Make sure the menu doesn\'t run on phones.', 'forbids', 'It added a "no" or a "don\'t" that you did not write'],
-    ['make teh text white on black', 'Make the text black on white.', 'swapped', 'It put another word or number in place of one that matters'],
+    ['make teh text white on black', 'Make the text black on white.', 'swapped', 'It changed or swapped a word or number that matters'],
     ['only fix teh footer', 'Fix the footer.', 'weakened', 'It lost or added a word like "only", "must" or "maybe"'],
-    ['can you make teh button bigger', 'Make the button bigger.', 'unasked', 'It made an order of a question, or a question of an order'],
+    ['can you make teh button bigger', 'Make the button bigger.', 'unasked', 'It turned a question into a request, or a request into a question'],
   ] as const) {
     expect(changed(draft, text)).toBe(kind)
     expect(await fix(draft, text)).toBe(`${why}, so your draft was left as it is. The new text is in the chat.`)
     expect(w.draft).toBe(draft)
   }
-  expect(await fix('the menu is no open on phones, pls fix teh css', 'The menu is now open on phones, please fix the CSS.')).toBe('Text fixed. It took a "no" for a slip of another word: check that. Read it, then send.')
+  expect(await fix('the menu is no open on phones, pls fix teh css', 'The menu is now open on phones, please fix the CSS.')).toBe('Text fixed. It treated a "no" as a typo: check that. Read it, then send.')
   // A notice is gone in seconds, so the warning is in the chat as well.
-  expect(w.logs.some(line => /took a "no" for a slip/.test(line))).toBe(true)
+  expect(w.logs.some(line => /treated a "no" as a typo/.test(line))).toBe(true)
   expect(await fix('there is no menu on teh page', 'There is no menu on the page.')).toBe('Text fixed. Read it, then send.')
   expect(await fix('There is no menu.', 'There is no menu.')).toBe('No changes made.')
 })
@@ -495,7 +495,7 @@ test('a long rewrite shown in the chat goes in as pieces the chat shows whole: n
     expect(w.logs.every(entry => entry.length <= most)).toBe(true)
     const shown = w.logs.map(entry => entry.replace(/^\(\d+\/\d+\) /, '')).join(' ').replace(/\s+/g, ' ')
     expect(shown).toContain(long)
-    if (surface === 'desktop') expect(w.logs[0]!.startsWith(`(1/${w.logs.length}) Fix Text: You changed the draft meanwhile`)).toBe(true)
+    if (surface === 'desktop') expect(w.logs[0]!.startsWith(`(1/${w.logs.length}) Fix Text: You edited the draft while Fix Text was working`)).toBe(true)
   }
 })
 
@@ -520,7 +520,7 @@ test('a double press on Undo gives the draft back once and reports no failure', 
   expect(w.draft).toBe(good.text)
   await Promise.all([press('undo-fix'), press('undo-fix')])
   expect(w.draft).toBe('improve page')
-  expect(w.toasts.filter(text => text.includes('did not take'))).toEqual([])
+  expect(w.toasts.filter(text => text.includes('Could not put'))).toEqual([])
   // Two rewrites, two quick presses of the upper Undo: one step back, not two.
   w.toasts.length = 0
   await press('fix')
@@ -528,7 +528,7 @@ test('a double press on Undo gives the draft back once and reports no failure', 
   await press('master')
   await Promise.all([press('undo-master'), press('undo-master')])
   expect(w.draft).toBe(good.text)
-  expect(w.toasts.filter(text => text.includes('did not take'))).toEqual([])
+  expect(w.toasts.filter(text => text.includes('Could not put'))).toEqual([])
   await press('undo-fix')
   expect(w.draft).toBe('improve page')
 })
@@ -538,7 +538,7 @@ test('a box that really refuses the draft is still said, so the person can try a
   await press('fix')
   w.fill = async () => ({ isFilled: false, refusal: 'dialog' })
   await press('undo-fix')
-  expect(w.toasts.at(-1)).toBe('The prompt box did not take your draft back. Try again.')
+  expect(w.toasts.at(-1)).toBe('Could not put your draft back in the prompt box. Try again.')
   w.fill = undefined
   await press('undo-fix')
   expect(w.draft).toBe('improve page')
@@ -669,7 +669,7 @@ test('a box that fails after the answer came loses neither the rewrite nor the d
   await next.press('master')
   expect(next.w.draft).toBe('improve page')
   expect(next.w.logs.join('\n')).toContain(good.text)
-  expect(next.w.toasts.at(-1)).toBe('The prompt box did not take it. The new text is in the chat.')
+  expect(next.w.toasts.at(-1)).toBe('Could not put it in the prompt box. The new text is in the chat.')
 })
 
 test('Undo and Side chat pressed while a rewrite runs say why nothing happened', async () => {
@@ -681,7 +681,7 @@ test('Undo and Side chat pressed while a rewrite runs say why nothing happened',
   await press('undo-fix')
   expect(w.toasts.at(-1)).toBe('Master prompt is still working. Undo works once it is done.')
   await sidePress()
-  expect(w.toasts.at(-1)).toBe('Master prompt is still working. Ctrl+; (Cmd+; on a Mac) opens a side chat meanwhile.')
+  expect(w.toasts.at(-1)).toBe('Master prompt is still working. Ctrl+; (Cmd+; on a Mac) opens a side chat while you wait.')
   expect(w.draft).toBe(good.text)
   // An Undo with nothing to undo stays silent: it is drawn dark.
   const before = w.toasts.length
@@ -1599,7 +1599,7 @@ test('the terminal always has an Undo to take its key: dim it says there is noth
   // One key, one button: the one that can act.
   expect(await undos()).toEqual(['undo-master lit'])
   await press('undo-fix')
-  expect(w.toasts.at(-1)).toBe('Undo Master prompt first: it came after.')
+  expect(w.toasts.at(-1)).toBe('Undo Master prompt first. That was the newer change.')
   expect(w.draft).toBe('Rework this page.')
   await press('undo-master')
   expect(await undos()).toEqual(['undo-fix lit'])

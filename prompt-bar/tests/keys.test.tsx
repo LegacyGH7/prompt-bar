@@ -138,7 +138,7 @@ test('a rewrite that could not go in the box is kept, and one press puts it ther
   }
   await press('master')
   expect(w.draft).toBe('add a dark mode toggle and remember my choice')
-  expect(w.toasts.at(-1)).toBe('You changed the draft meanwhile, so it was left alone. The new text is in the chat. ↷ puts it in the box.')
+  expect(w.toasts.at(-1)).toBe('You edited the draft while Master prompt was working, so your draft was left alone. The new text is in the chat. ↷ puts it in the box.')
   expect(w.logs[0]).toContain('Ctrl+X, Tab, then r')
   expect(w.copies).toEqual([]) // the clipboard is the person's own
   expect((await button('use-master'))!.props).toMatchObject({ label: '↷', hotkey: 'r' })
@@ -204,10 +204,10 @@ test('where the box will not take the kept rewrite, the press puts it on the cli
   w.fill = async () => ({ isFilled: false, refusal: 'busy' })
   w.answer = async () => ({ isAnswered: true, text: 'Add a dark mode toggle to the settings page.', usage: {} })
   await press('master')
-  expect(w.toasts.at(-1)).toContain('The prompt box did not take it.')
+  expect(w.toasts.at(-1)).toContain('Could not put it in the prompt box.')
   await press('use-master')
   expect(w.copies).toEqual(['Add a dark mode toggle to the settings page.'])
-  expect(w.toasts.at(-1)).toBe('The prompt box did not take it, so the rewrite is on your clipboard: paste it.')
+  expect(w.toasts.at(-1)).toBe('Could not put it in the prompt box, so the rewrite is on your clipboard: paste it.')
   expect(w.draft).toBe('add a dark mode toggle')
 })
 

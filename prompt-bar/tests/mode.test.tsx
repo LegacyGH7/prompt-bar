@@ -191,7 +191,7 @@ test('Undo goes by the mode of the rewrite it takes back, and the first of two n
   w.answer = async () => good
   await say('mode:advanced')
   await say('undo-fix')
-  expect(w.toasts.at(-1)).toBe('Undo Advanced prompt first: it came after.')
+  expect(w.toasts.at(-1)).toBe('Undo Advanced prompt first. That was the newer change.')
   // In the framed bar Undo's own label says the same, whatever mode is on by then.
   const framed = bar({}, { 'master.mode': 'advanced' })
   await framed.press('master')
@@ -256,7 +256,7 @@ test('a rewrite kept because the draft changed goes in later under its own name'
   w.draft += ' now'
   slow.release()
   await first
-  expect(w.logs.join(' ')).toContain('Advanced prompt: You changed the draft meanwhile')
+  expect(w.logs.join(' ')).toContain('Advanced prompt: You edited the draft while Advanced prompt was working')
   expect(w.draft).toBe('improve page now')
 })
 
@@ -291,7 +291,7 @@ test('a store that cannot be written still gives the pick for this chat and says
   await props()
   await say('mode:advanced')
   expect(w.calls[0].system).toBe(ADVANCED)
-  expect(w.toasts.join(' ')).toContain('Could not save the choice, so Advanced counts for this chat only.')
+  expect(w.toasts.join(' ')).toContain('Could not save the choice, so Advanced is on for this chat only.')
   expect(w.toasts.join(' ')).not.toContain('secret')
   expect((await props()).modes!.chosen).toBe('advanced')
   await say('master')
@@ -956,7 +956,7 @@ test('the terminal bar stays on one row at every width from 40 to 200, in either
     slow.release({ isAnswered: true, text: '<prompt>Rework this page.</prompt>', usage: {} })
     await first
     await settle()
-    expect(w.logs.join(' ')).toContain('You changed the draft meanwhile')
+    expect(w.logs.join(' ')).toContain('You edited the draft while ')
     await fits(82)
   }
 })
